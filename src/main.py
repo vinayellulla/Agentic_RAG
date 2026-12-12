@@ -3,6 +3,10 @@ from fastapi import FastAPI
 from opensearchpy import OpenSearch
 from sqlalchemy import create_engine
 
+from sqlalchemy.orm import sessionmaker          # new
+import src.models                                # new: registers Paper on Base
+from src.db.base import Base                     # new
+
 from src.config import get_settings
 from src.routers import ping
 
@@ -18,6 +22,9 @@ async def lifespan(app: FastAPI):
         echo=settings.postgres_echo_sql,
         pool_pre_ping=True
     )
+
+    app.state.session_factory = sessionmaker(bind=app.state.engine, expire_on_commit=False)  
+    Base.metadata.create_all(app.state.engine)
 
     app.state.opensearch = OpenSearch(hosts=[settings.opensearch.host])
     
