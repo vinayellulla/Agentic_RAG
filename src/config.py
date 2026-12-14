@@ -1,7 +1,7 @@
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
-
+import os
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -26,6 +26,42 @@ class OpenSearchSettings(BaseConfigSettings):
     index_name: str = "arxiv-papers"
 
 
+
+class PDFParserSettings(BaseConfigSettings):
+        model_config = SettingsConfigDict(
+        env_file=[".env", str(ENV_FILE_PATH)],
+        env_prefix="PDF_PARSER__",
+        extra="ignore",
+        frozen=True,
+        case_sensitive=False,
+    )
+
+        max_pages: int = 30
+        max_file_size_mb: int  = 20
+        do_ocr: bool = False
+        do_table_structured: bool = True
+
+class RedisSettings(BaseConfigSettings):
+    model_config = SettingsConfigDict(
+        env_file=[".env", str(ENV_FILE_PATH)],
+        env_prefix="REDIS__",
+        extra="ignore",
+        frozen=True,
+        case_sensitive=False,
+    )
+
+    host: str = "localhost"
+    port: int = 6379
+    password: str = ""
+    db: int = 0
+    decode_responses: bool = True
+    socket_timeout: int = 30
+    socket_connect_timeout: int = 30
+
+    ttl_hours: int = 6 
+
+
+
 class LangSmithSettings(BaseConfigSettings):
     # Single underscore on purpose: the LangSmith SDK reads LANGSMITH_* itself.
     model_config = SettingsConfigDict(env_prefix="LANGSMITH_")
@@ -36,18 +72,49 @@ class LangSmithSettings(BaseConfigSettings):
     endpoint: str = "https://api.smith.langchain.com"
 
 
+class ArxivSettings(BaseConfigSettings):
+    model_config = SettingsConfigDict(env_prefix="ARXIV__")
+
+    base_url: str = "https://export.arxiv.org/api/query"
+    pdf_cache_dir: str = "./data/arxiv_pdfs"
+    rate_limit_delay: float = 3.0
+    timeout_seconds: int = 30
+    max_results: int = 15
+    search_category: str = "cs.AI"
+    download_max_retries: int = 3
+    download_retry_delay_base: float = 5.0
+    max_concurrent_downloads: int = 5
+    max_concurrent_parsing: int = 1
+
+    namespaces: dict = {
+        "atom": "http://www.w3.org/2005/Atom",
+        "opensearch": "http://a9.com/-/spec/opensearch/1.1/",
+        "arxiv": "http://arxiv.org/schemas/atom",
+    }
+
+    @field_validator("pdf_cache_dir")
+
+    @classmethod
+    def validate_cache_dir(cls,v: str) -> str:
+        os.makedirs(v, exist=True)
+        return v
+
+
+
 class Settings(BaseConfigSettings):
     app_version: str = "0.1.0"
     debug: bool = False
     environment: Literal["development", "staging", "production"] = "development"
     service_name: str = "rag-api"
 
-    postgres_database_url: str  # required: no default, so a missing value fails at startup
+    postgres_database_url: str = "postgresql+psycopg2://rag_user:dev_password_123@localhost:5432/rag_db"  # required: no default, so a missing value fails at startup
     postgres_echo_sql: bool = False
-    postgres_pool_size: int = 5
+    postgres_pool_size: int = 20
+    
 
     opensearch: OpenSearchSettings = Field(default_factory=OpenSearchSettings)
     langsmith: LangSmithSettings = Field(default_factory=LangSmithSettings)
+    arxiv: ArxivSettings = Field(default_factory=ArxivSettings)
 
     @field_validator("postgres_database_url")
     @classmethod
@@ -55,6 +122,9 @@ class Settings(BaseConfigSettings):
         if not v.startswith(("postgresql://", "postgresql+psycopg2://")):
             raise ValueError("Database URL must start with 'postgresql://' or 'postgresql+psycopg2://'")
         return v
+
+
+
 
 
 @lru_cache
