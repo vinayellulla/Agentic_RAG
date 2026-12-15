@@ -1,0 +1,6 @@
+# Send only what the API image needs; this also keeps .env (passwords) out of it
+*
+!pyproject.toml
+!uv.lock
+!src
+**/__pycache__
