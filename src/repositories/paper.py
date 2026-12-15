@@ -29,7 +29,7 @@ class PaperRepository:
         return self.session.scalar(stmt)
 
     def get_all(self, limit: int = 100, offset: int = 0)-> List[Paper]:
-        stmt = select(Paper).order_by(Paper.published_desc()).limit(limit).offset(offset)
+        stmt = select(Paper).order_by(Paper.published_date.desc()).limit(limit).offset(offset)
         return list(self.session.scalars(stmt))
 
     def get_count(self) -> int:
