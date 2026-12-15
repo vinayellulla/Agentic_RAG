@@ -22,7 +22,7 @@ class ArxivClient:
 
     def __init__(self, settings: ArxivSettings):
         self._settings = settings
-        self._last_request_time: Optional[float] = None
+        self._next_request_time = 0.0
 
     @cached_property
     def pdf_cache_dir(self) -> Path:
@@ -54,6 +54,13 @@ class ArxivClient:
     @property
     def search_category(self) -> str:
         return self._settings.search_category
+
+    async def _wait_for_turn(self) -> None:
+        """Keep every request to arXiv at least rate_limit_delay seconds apart, even when many start together."""
+        now = time.monotonic()
+        my_turn = max(now, self._next_request_time)
+        self._next_request_time = my_turn + self.rate_limit_delay  # reserve the slot before waiting
+        await asyncio.sleep(my_turn - now)
 
     async def fetch_papers(
             self,
@@ -113,13 +120,7 @@ class ArxivClient:
 
             logger.info(f"fetching {max_results} {self.search_category} papers from arXiv")
 
-            if self._last_request_time is not None:
-                time_since_last = time.time() - self._last_request_time
-                if time_since_last < self.rate_limit_delay:
-                    sleep_time = self.rate_limit_delay - time_since_last
-                    await asyncio.sleep(sleep_time)
-
-            self._last_request_time = time.time()
+            await self._wait_for_turn()
 
 
             async with httpx.AsyncClient(timeout=self.timeout_seconds) as client:
@@ -191,14 +192,7 @@ class ArxivClient:
         url = f"{self.base_url}?{urlencode(params, quote_via=quote, safe=safe)}"
 
         try:
-            # Add rate limiting delay between all requests (arXiv recommends 3 seconds)
-            if self._last_request_time is not None:
-                time_since_last = time.time() - self._last_request_time
-                if time_since_last < self.rate_limit_delay:
-                    sleep_time = self.rate_limit_delay - time_since_last
-                    await asyncio.sleep(sleep_time)
-
-            self._last_request_time = time.time()
+            await self._wait_for_turn()
 
             async with httpx.AsyncClient(timeout=self.timeout_seconds) as client:
                 response = await client.get(url)
@@ -238,6 +232,8 @@ class ArxivClient:
         url = f"{self.base_url}?{urlencode(params, quote_via=quote, safe=safe)}"
 
         try:
+            await self._wait_for_turn()
+
             async with httpx.AsyncClient(timeout=self.timeout_seconds) as client:
                 response = await client.get(url)
                 response.raise_for_status()
@@ -478,17 +474,19 @@ class ArxivClient:
 
         logger.info(f"Downloading PDF from {url}")
 
-        # Respect rate limits
-        await asyncio.sleep(self.rate_limit_delay)
+        # Write to a temporary name first, so an interrupted download is never mistaken for a complete PDF
+        partial_path = path.with_suffix(".part")
 
         for attempt in range(max_retries):
             try:
+                await self._wait_for_turn()
                 async with httpx.AsyncClient(timeout=float(self.timeout_seconds)) as client:
                     async with client.stream("GET", url) as response:
                         response.raise_for_status()
-                        with open(path, "wb") as f:
+                        with open(partial_path, "wb") as f:
                             async for chunk in response.aiter_bytes():
                                 f.write(chunk)
+                partial_path.replace(path)
                 logger.info(f"Successfully downloaded to {path.name}")
                 return True
 
@@ -506,7 +504,7 @@ class ArxivClient:
             except httpx.HTTPError as e:
 
                 if attempt < max_retries - 1:
-                    wait_time = self._settings.download_retry_delay_base * (attempt + 1)  # Exponential backoff
+                    wait_time = self._settings.download_retry_delay_base * (attempt + 1)  # Wait longer after each failure
                     logger.warning(f"Download failed (attempt {attempt + 1}/{max_retries}): {e}")
                     logger.info(f"Retrying in {wait_time}s...")
                     await asyncio.sleep(wait_time)
@@ -520,8 +518,7 @@ class ArxivClient:
                     logger.error(f"Unexpected download error: {e}")
                     raise PDFDownloadException(f"Unexpected error during PDF download: {e}")
 
-
-        if path.exists():
-            path.unlink()
+            finally:
+                partial_path.unlink(missing_ok=True)
 
         return False

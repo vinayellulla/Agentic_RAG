@@ -1,6 +1,7 @@
 """Tests for ArxivClient. No network access: HTTP requests are answered by a fake transport."""
 
 import asyncio
+import time
 from functools import partial
 from pathlib import Path
 
@@ -8,7 +9,7 @@ import httpx
 import pytest
 
 from src.config import ArxivSettings
-from src.exceptions import ArxivAPIException, ArxivParseError
+from src.exceptions import ArxivAPIException, ArxivParseError, PDFDownloadException
 from src.services.arxiv.client import ArxivClient
 
 SAMPLE_XML = (Path(__file__).parent / "fixtures" / "arxiv_sample.xml").read_text()
@@ -102,3 +103,51 @@ def test_download_pdf_saves_file_then_uses_cache(client, fake_http):
     assert first == second
     assert first.read_bytes() == b"%PDF-fake"
     assert len(requests) == 1  # the second call did not download again
+
+
+def test_interrupted_download_is_not_cached(tmp_path, monkeypatch):
+    settings = ArxivSettings(
+        pdf_cache_dir=str(tmp_path), rate_limit_delay=0, download_max_retries=2, download_retry_delay_base=0
+    )
+    client = ArxivClient(settings)
+    paper = client._parse_response(SAMPLE_XML)[0]
+
+    class BrokenStream(httpx.AsyncByteStream):
+        async def __aiter__(self):
+            yield b"%PDF-only the first part"
+            raise httpx.ReadError("connection lost")
+
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, stream=BrokenStream()))
+    monkeypatch.setattr("src.services.arxiv.client.httpx.AsyncClient", partial(httpx.AsyncClient, transport=transport))
+
+    with pytest.raises(PDFDownloadException):
+        asyncio.run(client.download_pdf(paper))
+
+    assert list(tmp_path.iterdir()) == []  # nothing left that a later run could mistake for a complete PDF
+
+
+def test_requests_made_together_are_spaced_out(tmp_path, monkeypatch):
+    delay = 0.1
+    client = ArxivClient(ArxivSettings(pdf_cache_dir=str(tmp_path), rate_limit_delay=delay))
+    papers = client._parse_response(SAMPLE_XML)
+    times = []
+
+    def handler(request):
+        times.append(time.monotonic())
+        return httpx.Response(200, content=SAMPLE_XML)
+
+    transport = httpx.MockTransport(handler)
+    monkeypatch.setattr("src.services.arxiv.client.httpx.AsyncClient", partial(httpx.AsyncClient, transport=transport))
+
+    async def run():
+        await asyncio.gather(
+            client.fetch_papers(),
+            client.fetch_paper_by_id("2401.00001"),
+            *(client.download_pdf(paper) for paper in papers),
+        )
+
+    asyncio.run(run())
+
+    gaps = [later - earlier for earlier, later in zip(times, times[1:])]
+    assert len(times) == 4
+    assert min(gaps) >= delay * 0.7  # some slack for timer precision and request setup
