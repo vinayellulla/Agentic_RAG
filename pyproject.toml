@@ -7,9 +7,11 @@ requires-python = ">=3.12"
 dependencies = [
     "docling>=2.158.0",
     "fastapi>=0.167.0",
+    "httpx>=0.29.0",
     "opensearch-py>=3.2.0",
     "psycopg2-binary>=2.9.13",
     "pydantic-settings>=2.16.4",
+    "python-dateutil>=2.9.0",
     "redis>=8.2.0",
     "sqlalchemy>=2.1.10",
     "uvicorn[standard]>=0.56.0",
@@ -17,6 +19,5 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "httpx>=0.29.0",
     "pytest>=9.2.0",
 ]
