@@ -65,9 +65,43 @@ async def _run_pipeline(target_date: str, max_results: int) -> dict:
         database.teardown()
 
 
+def index_papers_to_opensearch() -> dict:
+    """Copy every paper in PostgreSQL to OpenSearch so it can be searched.
+
+    Indexing all papers, not only today's, means a paper missed by a failed run is picked up by the next one.
+    """
+    from sqlalchemy import select
+
+    from src.db.factory import make_database
+    from src.models.paper import Paper
+    from src.services.opensearch.factory import make_opensearch_client
+
+    opensearch = make_opensearch_client()
+    opensearch.create_papers_index()
+
+    results = {"papers_indexed": 0, "errors": []}
+    database = make_database()
+    try:
+        with database.get_session() as session:
+            # Papers include their full text, so load 100 at a time
+            papers = session.scalars(select(Paper).execution_options(yield_per=100))
+            for batch in papers.partitions():
+                batch_results = opensearch.index_papers(batch)
+                results["papers_indexed"] += batch_results["indexed"]
+                results["errors"] += batch_results["errors"]
+    finally:
+        database.teardown()
+
+    if results["errors"] and not results["papers_indexed"]:
+        raise RuntimeError(f"No papers could be indexed: {results['errors']}")
+
+    return results
+
+
 def generate_daily_report(ti, **_) -> None:
     """Log a summary of the run, including every paper that failed."""
     results = ti.xcom_pull(task_ids="fetch_daily_papers")
+    index_results = ti.xcom_pull(task_ids="index_papers_to_opensearch")
 
     logger.info("=== DAILY ARXIV REPORT ===")
     logger.info(f"Submission date: {results['target_date']}")
@@ -75,6 +109,7 @@ def generate_daily_report(ti, **_) -> None:
     logger.info(f"PDFs downloaded: {results['pdfs_downloaded']}")
     logger.info(f"PDFs parsed:     {results['pdfs_parsed']}")
     logger.info(f"Papers stored:   {results['papers_stored']}")
-    logger.info(f"Time taken:      {results['processing_time']:.0f}s")
-    for error in results["errors"]:
+    logger.info(f"Searchable now:  {index_results['papers_indexed']} (all papers)")
+    logger.info(f"Fetch time:      {results['processing_time']:.0f}s")
+    for error in results["errors"] + index_results["errors"]:
         logger.warning(f"Problem: {error}")

@@ -24,6 +24,7 @@ class OpenSearchSettings(BaseConfigSettings):
 
     host: str = "http://localhost:9200"
     index_name: str = "arxiv-papers"
+    chunk_index_suffix: str = "chunks"  # chunk index is named {index_name}-{suffix}
 
 
 

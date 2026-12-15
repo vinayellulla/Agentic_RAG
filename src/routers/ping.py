@@ -22,11 +22,7 @@ def check_postgres(request: Request) -> bool:
 
 
 def check_opensearch(request: Request)-> bool:
-    try:
-        return bool(request.app.state.opensearch.ping())
-    except Exception:
-        logger.warning("OpenSearch health check failed", exc_info=True)
-        return False
+    return request.app.state.opensearch_client.health_check()
 
 
 
