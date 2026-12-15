@@ -12,7 +12,6 @@ from src.repositories.paper import PaperRepository
 from src.schemas.arxiv.paper import ArxivPaper, PaperCreate
 from src.schemas.pdf_parser.models import ArxivMetadata, ParsedPaper, PdfContent
 from src.services.arxiv.client import ArxivClient
-from src.services.opensearch.client import OpenSearchClient
 from src.services.pdf_parser.parser import PDFParserService
 
 
@@ -35,14 +34,12 @@ class MetadataFetcher:
 
         :param arxiv_client: Client for arXiv API operations
         :param pdf_parser: Service for parsing PDF documents
-        :param opensearch_client: Optional OpenSearch client for indexing
         :param pdf_cache_dir: Directory for caching downloaded PDFs
         :param max_concurrent_downloads: Maximum concurrent PDF downloads
         :param max_concurrent_parsing: Maximum concurrent PDF parsing operations
         :param settings: Application settings instance
         :type arxiv_client: ArxivClient
         :type pdf_parser: PDFParserService
-        :type opensearch_client: Optional[OpenSearchClient]
         :type pdf_cache_dir: Optional[Path]
         :type max_concurrent_downloads: int
         :type max_concurrent_parsing: int
@@ -115,7 +112,7 @@ class MetadataFetcher:
                 return results
 
             # Step 2: Process PDFs if requested
-            self.pdf_parser = []
+            pdf_results = {}
 
             if process_pdfs:
                 pdf_results = await self._process_pdfs_batch(papers)
@@ -411,10 +408,8 @@ class MetadataFetcher:
                         f"Storing paper {paper.arxiv_id} with parsed content ({len(parsed_content.get('raw_text', '')) if parsed_content.get('raw_text') else 0} chars)"
                     )
                 else:
-                    # No parsed content - just store metadata
-                    paper_data.update(
-                        {"pdf_processed": False, "parser_metadata": {"note": "PDF processing not available or failed"}}
-                    )
+                    # No parsed content this time: leave the PDF fields out, so upsert keeps any earlier
+                    # parsing results. New papers still get pdf_processed=False by default.
                     logger.debug(f"Storing paper {paper.arxiv_id} with metadata only")
 
                 paper_create = PaperCreate(**paper_data)
@@ -427,6 +422,7 @@ class MetadataFetcher:
 
             except Exception as e:
                 logger.error(f"Failed to store paper {paper.arxiv_id}: {e}")
+                db_session.rollback()  # reset the session so the remaining papers can still be stored
 
         # Commit all changes
         try:
@@ -472,8 +468,3 @@ def make_metadata_fetcher(
         max_concurrent_parsing=settings.arxiv.max_concurrent_parsing,
         settings=settings,
     )
-            
-
-
-
-    
