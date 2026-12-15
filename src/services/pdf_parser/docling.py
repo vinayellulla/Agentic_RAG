@@ -176,3 +176,6 @@ class DoclingParser:
                 )
             else:
                 raise PDFParsingException(f"Failed to parse PDF with Docling: {e}")
+
+
+            
