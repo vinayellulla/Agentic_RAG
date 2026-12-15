@@ -48,6 +48,7 @@ class PdfContent(BaseModel):
 class ArxivMetadata(BaseModel):
     """Paper metadata from arXiv API."""
 
+    title: str = Field(..., description="Paper title from arXiv")
     authors: List[str] = Field(..., description="Authors from arXiv")
     abstract: str = Field(..., description="Abstract from arXiv")
     arxiv_id: str = Field(..., description="arXiv identifier")
