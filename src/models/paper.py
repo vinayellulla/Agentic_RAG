@@ -1,35 +1,32 @@
 import uuid
-from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, String, Text, func
+from sqlalchemy import Boolean, Column, DateTime, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB, UUID
-from sqlalchemy.orm import Mapped, mapped_column
 
-from src.db.base import Base
+from src.db.interfaces.postgresql import Base
 
 
 class Paper(Base):
+    # Column(...) style on purpose: the Airflow image runs SQLAlchemy 1.4, which has no Mapped/mapped_column.
     __tablename__ = "papers"
 
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    arxiv_id: Mapped[str] = mapped_column(String(50), unique=True, index=True)
-    title: Mapped[str] = mapped_column(Text)
-    authors: Mapped[list] = mapped_column(JSONB)
-    abstract: Mapped[str] = mapped_column(Text)
-    categories: Mapped[list] = mapped_column(JSONB)
-    published_date: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    pdf_url: Mapped[str] = mapped_column(String(500))
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    arxiv_id = Column(String(50), unique=True, nullable=False, index=True)
+    title = Column(Text, nullable=False)
+    authors = Column(JSONB, nullable=False)
+    abstract = Column(Text, nullable=False)
+    categories = Column(JSONB, nullable=False)
+    published_date = Column(DateTime(timezone=True), nullable=False)
+    pdf_url = Column(String(500), nullable=False)
 
-    # PDF parsing results (filled in Step 4)
-    raw_text: Mapped[str | None] = mapped_column(Text, nullable=True)
-    sections: Mapped[list | None] = mapped_column(JSONB, nullable=True)
-    references: Mapped[list | None] = mapped_column(JSONB, nullable=True)
-    parser_used: Mapped[str | None] = mapped_column(String(50), nullable=True)
-    parser_metadata: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
-    pdf_processed: Mapped[bool] = mapped_column(Boolean, default=False)
-    pdf_processing_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # PDF parsing results (empty until the PDF is processed)
+    raw_text = Column(Text, nullable=True)
+    sections = Column(JSONB, nullable=True)
+    references = Column(JSONB, nullable=True)
+    parser_used = Column(String(50), nullable=True)
+    parser_metadata = Column(JSONB, nullable=True)
+    pdf_processed = Column(Boolean, default=False, nullable=False)
+    pdf_processing_date = Column(DateTime(timezone=True), nullable=True)
 
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
-    )
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
