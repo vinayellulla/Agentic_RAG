@@ -28,7 +28,7 @@ class OpenSearchSettings(BaseConfigSettings):
 
 
 class PDFParserSettings(BaseConfigSettings):
-        model_config = SettingsConfigDict(
+    model_config = SettingsConfigDict(
         env_file=[".env", str(ENV_FILE_PATH)],
         env_prefix="PDF_PARSER__",
         extra="ignore",
@@ -36,10 +36,10 @@ class PDFParserSettings(BaseConfigSettings):
         case_sensitive=False,
     )
 
-        max_pages: int = 30
-        max_file_size_mb: int  = 20
-        do_ocr: bool = False
-        do_table_structured: bool = True
+    max_pages: int = 30
+    max_file_size_mb: int = 20
+    do_ocr: bool = False
+    do_table_structure: bool = True
 
 class RedisSettings(BaseConfigSettings):
     model_config = SettingsConfigDict(
@@ -96,7 +96,7 @@ class ArxivSettings(BaseConfigSettings):
 
     @classmethod
     def validate_cache_dir(cls,v: str) -> str:
-        os.makedirs(v, exist=True)
+        os.makedirs(v, exist_ok=True)
         return v
 
 
@@ -110,11 +110,13 @@ class Settings(BaseConfigSettings):
     postgres_database_url: str = "postgresql+psycopg2://rag_user:dev_password_123@localhost:5432/rag_db"  # required: no default, so a missing value fails at startup
     postgres_echo_sql: bool = False
     postgres_pool_size: int = 20
+    postgres_max_overflow: int = 0
     
 
     opensearch: OpenSearchSettings = Field(default_factory=OpenSearchSettings)
     langsmith: LangSmithSettings = Field(default_factory=LangSmithSettings)
     arxiv: ArxivSettings = Field(default_factory=ArxivSettings)
+    pdf_parser: PDFParserSettings = Field(default_factory=PDFParserSettings)
 
     @field_validator("postgres_database_url")
     @classmethod
