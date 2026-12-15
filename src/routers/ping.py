@@ -12,12 +12,12 @@ router = APIRouter()
 def check_postgres(request: Request) -> bool:
 
     try: 
-        with request.app.state.engine.connect() as conn:
-            conn.execute(text("SELECT 1"))
+        with request.app.state.database.get_session() as session:
+            session.execute(text("SELECT 1"))
         return True
 
     except Exception:
-        logger.warning("Postgress health check failed", exc_info=True)
+        logger.warning("Postgres health check failed", exc_info=True)
         return False
 
 
