@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Sample arXiv feed for tests (made-up papers)</title>
+  <entry>
+    <id>http://arxiv.org/abs/2401.00001v2</id>
+    <published>2024-01-01T10:00:00Z</published>
+    <title>A Sample Paper
+About Agents</title>
+    <summary>
+We study agents.
+This is a sample abstract.
+    </summary>
+    <author><name>Ada Example</name></author>
+    <author><name>Bob Sample</name></author>
+    <link href="http://arxiv.org/abs/2401.00001v2" rel="alternate" type="text/html"/>
+    <link href="http://arxiv.org/pdf/2401.00001v2" rel="related" type="application/pdf" title="pdf"/>
+    <category term="cs.AI"/>
+    <category term="cs.LG"/>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2401.00002v1</id>
+    <published>2024-01-02T10:00:00Z</published>
+    <title>A Second Paper</title>
+    <summary>Another abstract.</summary>
+    <author><name>Cy Placeholder</name></author>
+    <link href="https://arxiv.org/pdf/2401.00002v1" rel="related" type="application/pdf" title="pdf"/>
+    <category term="cs.AI"/>
+  </entry>
+  <entry>
+    <title>An entry with no id, which should be skipped</title>
+  </entry>
+</feed>
