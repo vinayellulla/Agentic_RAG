@@ -1,0 +1,8 @@
+# Packages used by src/ inside the Airflow tasks.
+# SQLAlchemy stays on 1.4 because Airflow 2.10 requires it.
+sqlalchemy>=1.4.36,<2.0
+psycopg2-binary>=2.9.9
+pydantic-settings>=2.8
+httpx>=0.27
+python-dateutil>=2.9
+docling>=2.43

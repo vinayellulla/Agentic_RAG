@@ -42,6 +42,43 @@ services:
       start_period: 60s
     restart: unless-stopped
 
+  airflow:
+    build: ./airflow
+    container_name: rag-airflow
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # Airflow's own tables live in a separate "airflow" database, created by entrypoint.sh
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/airflow
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__WEBSERVER__WORKERS: "2"
+      # Settings read by src/config.py. Inside Docker the database host is "postgres", not "localhost"
+      POSTGRES_DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      ARXIV__PDF_CACHE_DIR: /opt/airflow/data/arxiv_pdfs
+      HF_HOME: /opt/airflow/models
+      PYTHONPATH: /opt/airflow
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags:ro
+      - ./src:/opt/airflow/src:ro
+      - airflow_logs:/opt/airflow/logs
+      - airflow_data:/opt/airflow/data
+      - airflow_models:/opt/airflow/models
+    ports:
+      - "127.0.0.1:8080:8080" # this computer only: the login is admin/admin
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+    restart: unless-stopped
+
 volumes:
   postgres_data:
   opensearch_data:
+  airflow_logs:
+  airflow_data:
+  airflow_models:
