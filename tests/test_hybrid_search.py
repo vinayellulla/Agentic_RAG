@@ -11,6 +11,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from opensearchpy.exceptions import ConnectionError as OpenSearchConnectionError
+from opensearchpy.exceptions import RequestError
 from opensearchpy.helpers import BulkIndexError
 
 from src.models.paper import Paper
@@ -231,5 +232,22 @@ def test_falls_back_to_keywords_without_api_key(api):
 
 def test_returns_503_when_opensearch_is_down(api, opensearch):
     opensearch.client.search.side_effect = OpenSearchConnectionError("N/A", "connection refused", None)
+
+    assert api.post(URL, json={"query": "agents"}).status_code == 503
+
+
+def test_page_after_the_last_result_is_empty(api, opensearch):
+    error = {"error": {"caused_by": {"reason": "Reached end of search result, increase pagination_depth value"}}}
+    first_page = opensearch.client.search.return_value
+    opensearch.client.search.side_effect = [RequestError(400, "search_phase_execution_exception", error), first_page]
+
+    response = api.post(URL, json={"query": "agents", "from": 200})
+
+    assert response.status_code == 200
+    assert (response.json()["total"], response.json()["hits"]) == (1, [])
+
+
+def test_other_search_errors_are_not_hidden(api, opensearch):
+    opensearch.client.search.side_effect = RequestError(400, "parsing_exception", {})
 
     assert api.post(URL, json={"query": "agents"}).status_code == 503
