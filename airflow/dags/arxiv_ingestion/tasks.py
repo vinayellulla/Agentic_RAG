@@ -98,10 +98,52 @@ def index_papers_to_opensearch() -> dict:
     return results
 
 
+def index_chunks_to_opensearch() -> dict:
+    """Split papers into chunks, embed them and store them for hybrid search. Unchanged papers are skipped."""
+    return asyncio.run(_index_chunks())
+
+
+async def _index_chunks() -> dict:
+    from sqlalchemy import select
+
+    from src.config import get_settings
+    from src.db.factory import make_database
+    from src.models.paper import Paper
+    from src.services.embeddings.factory import make_embeddings_service
+    from src.services.indexing.factory import make_hybrid_indexer
+    from src.services.opensearch.factory import make_opensearch_client
+
+    settings = get_settings()
+    embeddings = make_embeddings_service(settings)
+    if embeddings is None:
+        # Keyword search over whole papers still works, so do not fail the run
+        message = "JINA_API_KEY is not set, so no chunks were indexed"
+        return {"papers_indexed": 0, "papers_unchanged": 0, "chunks_indexed": 0, "errors": [message]}
+
+    opensearch = make_opensearch_client()
+    opensearch.setup_indices()
+
+    database = make_database()
+    try:
+        with database.get_session() as session:
+            # Papers include their full text, so load 100 at a time
+            papers = session.scalars(select(Paper).execution_options(yield_per=100))
+            results = await make_hybrid_indexer(settings, embeddings, opensearch).index_papers(papers)
+    finally:
+        await embeddings.close()
+        database.teardown()
+
+    if results["errors"] and not results["papers_indexed"] and not results["papers_unchanged"]:
+        raise RuntimeError(f"No chunks could be indexed: {results['errors']}")
+
+    return results
+
+
 def generate_daily_report(ti, **_) -> None:
     """Log a summary of the run, including every paper that failed."""
     results = ti.xcom_pull(task_ids="fetch_daily_papers")
     index_results = ti.xcom_pull(task_ids="index_papers_to_opensearch")
+    chunk_results = ti.xcom_pull(task_ids="index_chunks_to_opensearch")
 
     logger.info("=== DAILY ARXIV REPORT ===")
     logger.info(f"Submission date: {results['target_date']}")
@@ -110,6 +152,7 @@ def generate_daily_report(ti, **_) -> None:
     logger.info(f"PDFs parsed:     {results['pdfs_parsed']}")
     logger.info(f"Papers stored:   {results['papers_stored']}")
     logger.info(f"Searchable now:  {index_results['papers_indexed']} (all papers)")
+    logger.info(f"Chunks added:    {chunk_results['chunks_indexed']} (from {chunk_results['papers_indexed']} papers)")
     logger.info(f"Fetch time:      {results['processing_time']:.0f}s")
-    for error in results["errors"] + index_results["errors"]:
+    for error in results["errors"] + index_results["errors"] + chunk_results["errors"]:
         logger.warning(f"Problem: {error}")
