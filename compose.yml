@@ -11,6 +11,7 @@ services:
       # Inside Docker, other services are reached by name instead of "localhost"
       POSTGRES_DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       OPENSEARCH__HOST: http://opensearch:9200
+      JINA_API_KEY: ${JINA_API_KEY:-}
     ports:
       - "127.0.0.1:8000:8000"
     healthcheck:
@@ -81,6 +82,11 @@ services:
       # Settings read by src/config.py. Inside Docker, hosts are service names, not "localhost"
       POSTGRES_DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       OPENSEARCH__HOST: http://opensearch:9200
+      JINA_API_KEY: ${JINA_API_KEY:-}
+      CHUNKING__CHUNK_SIZE: ${CHUNKING__CHUNK_SIZE:-600}
+      CHUNKING__OVERLAP_SIZE: ${CHUNKING__OVERLAP_SIZE:-100}
+      CHUNKING__MIN_CHUNK_SIZE: ${CHUNKING__MIN_CHUNK_SIZE:-100}
+      CHUNKING__SECTION_BASED: ${CHUNKING__SECTION_BASED:-true}
       ARXIV__PDF_CACHE_DIR: /opt/airflow/data/arxiv_pdfs
       HF_HOME: /opt/airflow/models
       PYTHONPATH: /opt/airflow
