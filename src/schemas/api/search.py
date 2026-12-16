@@ -18,11 +18,11 @@ class HybridSearchRequest(BaseModel):
 
     query: str = Field(..., description="Search query text", min_length=1, max_length=500)
     size: int = Field(10, description="Number of results to return", ge=1, le=100)
-    from_: int = Field(0, description="Offset for pagination", ge=0, alias="from")
+    from_: int = Field(0, description="Offset for pagination", ge=0, le=9900, alias="from")
     categories: Optional[List[str]] = Field(None, description="Filter by arXiv categories (e.g., ['cs.AI', 'cs.LG'])")
-    latest_papers: bool = Field(False, description="Sort by publication date instead of relevance")
+    latest_papers: bool = Field(False, description="Sort by publication date instead of relevance (keyword search only)")
     use_hybrid: bool = Field(True, description="Enable hybrid search (BM25 + vector) with automatic embedding generation")
-    min_score: float = Field(0.0, description="Minimum score threshold for results", ge=0.0)
+    min_score: float = Field(0.0, description="Minimum score. Scales differ: hybrid scores are at most about 0.03, BM25 often above 10", ge=0.0)
 
     class Config:
         populate_by_name = True
