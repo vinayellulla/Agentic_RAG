@@ -5,7 +5,8 @@ import logging
 from typing import Any, Dict, List, Optional
 
 from opensearchpy import OpenSearch, helpers
-from opensearchpy.exceptions import RequestError
+from opensearchpy.exceptions import OpenSearchException, RequestError
+
 from src.config import Settings
 from src.models.paper import Paper
 
@@ -14,6 +15,8 @@ from .index_config_hybrid import ARXIV_PAPERS_CHUNKS_MAPPING, HYBRID_RRF_PIPELIN
 from .query_builder import QueryBuilder
 
 logger = logging.getLogger(__name__)
+
+HYBRID_CANDIDATES = 100
 
 
 class OpenSearchClient:
@@ -68,14 +71,14 @@ class OpenSearchClient:
 
 
 
-    def setup_indices(self,force: bool = False)-> Dict[str,bool]:
-        """Setup the hybrid search index and RRF pipeline."""
+    def setup_indices(self, force: bool = False) -> bool:
+        """Create the chunks index and the RRF pipeline.
 
-        results = {}
-        results["hybrid_index"] = self._create_hybrid_index(force)
-        results["rrf_pipeline"] = self._create_rrf_pipeline(force)
-
-        return results
+        :param force: Delete the chunks index first. All chunks must then be indexed again.
+        :returns: True if the index was created, False if it already existed
+        """
+        self._create_rrf_pipeline()
+        return self._create_hybrid_index(force)
 
     def _create_hybrid_index(self,force: bool = False) -> bool:
         """Create hybrid index for all search types (BM25, vector, hybrid).
@@ -109,42 +112,10 @@ class OpenSearchClient:
             raise
 
 
-    def _create_rrf_pipeline(self, force: bool = False) -> bool:
-        """Create RRF search pipeline for native hybrid search.
-
-        :param force: If True, recreate pipeline even if it exists
-        :returns: True if created, False if already exists
-        """
-        try:
-            pipeline_id = HYBRID_RRF_PIPELINE["id"]
-
-            if force:
-                try:
-                    self.client.ingest.get_pipeline(id=pipeline_id)
-                    self.client.ingest.delete_pipeline(id=pipeline_id)
-                    logger.info(f"Deleted existing RRF pipeline: {pipeline_id}")
-                except Exception:
-                    pass
-
-            try:
-                self.client.ingest.get_pipeline(id=pipeline_id)
-                logger.info(f"RRF pipeline already exists: {pipeline_id}")
-                return False
-            except Exception:
-                pass
-            pipeline_body = {
-                "description": HYBRID_RRF_PIPELINE["description"],
-                "phase_results_processors": HYBRID_RRF_PIPELINE["phase_results_processors"],
-            }
-
-            self.client.transport.perform_request("PUT", f"/_search/pipeline/{pipeline_id}", body=pipeline_body)
-
-            logger.info(f"Created RRF search pipeline: {pipeline_id}")
-            return True
-
-        except Exception as e:
-            logger.error(f"Error creating RRF pipeline: {e}")
-            raise
+    def _create_rrf_pipeline(self) -> None:
+        """Create or update the search pipeline that merges keyword and vector results."""
+        pipeline = {key: value for key, value in HYBRID_RRF_PIPELINE.items() if key != "id"}
+        self.client.transport.perform_request("PUT", f"/_search/pipeline/{HYBRID_RRF_PIPELINE['id']}", body=pipeline)
 
     def create_papers_index(self) -> bool:
         """Create the index for whole papers.
@@ -228,48 +199,6 @@ class OpenSearchClient:
         logger.info(f"Paper search for '{query[:50]}' returned {total} results")
         return {"total": total, "hits": hits}
 
-    def search_chunks_vector(self, query_embedding: List[float], size: int = 10, categories: Optional[List[str]] = None)->Dict[str, Any]:
-        """Pure vector search on chunks.
-
-        :param query_embedding: Query embedding vector
-        :param size: Number of results
-        :param categories: Optional category filter
-        :returns: Search results
-        """
-
-        try:
-            # Build filter
-            filter_clause = []
-            if categories:
-                filter_clause.append({"terms": {"categories": categories}})
-
-            search_body = {
-                "size": size,
-                "query": {"knn": {"embedding": {"vector": query_embedding, "k": size}}},
-                "_source": {"excludes": ["embedding"]},
-            }
-
-            if filter_clause:
-                search_body["query"] = {"bool": {"must": [search_body["query"]], "filter": filter_clause}}
-
-            response = self.client.search(index=self.index_name, body=search_body)
-
-            results = {"total": response["hits"]["total"]["value"], "hits": []}
-
-
-            for hit in response["hits"]["hits"]:
-                chunk = hit["_source"]
-                chunk["score"] = hit["_score"]
-                chunk["chunk_id"] = hit["_id"]
-                results["hits"].append(chunk)
-
-            return results
-
-        except Exception as e:
-            logger.error(f"Vector search error:{e}")
-            return {"total":0, "hits":[]}
-
-
     def search_unified(
         self,
         query: str,
@@ -280,223 +209,117 @@ class OpenSearchClient:
         latest: bool = False,
         use_hybrid: bool = True,
         min_score: float = 0.0,
-    ) -> Dict[str,Any]:
+    ) -> Dict[str, Any]:
+        """Search chunks: hybrid when there is an embedding, otherwise BM25.
 
-        """Unified search method supporting BM25, vector, and hybrid modes.
-        :param query: Text query for search
-        :param query_embedding: Optional embedding for vector/hybrid search
+        :param query: Search text
+        :param query_embedding: Embedding of the search text
         :param size: Number of results to return
-        :param from_: Offset for pagination
-        :param categories: Optional category filter
-        :param latest: Sort by date instead of relevance
-        :param use_hybrid: If True and embedding provided, use hybrid search
-        :param min_score: Minimum score threshold
-        :returns: Search results
+        :param from_: Number of results to skip
+        :param categories: Only return chunks of papers in at least one of these categories
+        :param latest: Sort by date instead of relevance (BM25 only)
+        :param use_hybrid: Set to False to use BM25 even when there is an embedding
+        :param min_score: Leave out results that score lower
+        :returns: Total number of matches, and the chunks on this page
+        :raises opensearchpy.OpenSearchException: If the search fails, so callers can tell it apart from "no results"
         """
+        bm25_body = QueryBuilder(
+            query=query, size=size, from_=from_, categories=categories, latest_papers=latest, search_chunks=True
+        ).build()
 
-        try:
-            # If no embedding provided or hybrid disabled, use BM25 only
-            if not query_embedding or not use_hybrid:
-                return self._search_bm25_only(query=query, size=size, from_=from_, categories=categories, latest=latest)
+        if not query_embedding or not use_hybrid:
+            if min_score:
+                bm25_body["min_score"] = min_score
+            return self._search_chunks(bm25_body)
 
-            # Use native OpenSearch hybrid search with RRF pipeline
-            return self._search_hybrid_native(
-                query=query, query_embedding=query_embedding, size=size, categories=categories, min_score=min_score
-            )
-
-        except Exception as e:
-            logger.error(f"Unified search error: {e}")
-            return {"total":0, "hits":[]}
-
-
-    def _search_bm25_only(
-        self, query: str, size: int, from_: int, categories: Optional[List[str]], latest: bool
-    ) -> Dict[str, Any]:
-        """Pure BM25 search implementation."""
-        builder = QueryBuilder(
-            query=query,
-            size=size,
-            from_=from_,
-            categories=categories,
-            latest_papers=latest,
-            search_chunks=True,  # Enable chunk search mode
-        )
-        search_body = builder.build()
-
-        response = self.client.search(index=self.index_name, body=search_body)
-
-        results = {"total": response["hits"]["total"]["value"], "hits": []}
-
-        for hit in response["hits"]["hits"]:
-            chunk = hit["_source"]
-            chunk["score"] = hit["_score"]
-            chunk["chunk_id"] = hit["_id"]
-
-            if "highlight" in hit:
-                chunk["highlights"] = hit["highlight"]
-
-            results["hits"].append(chunk)
-
-        logger.info(f"BM25 search for '{query[:50]}...' returned {results['total']} results")
-        return results
-
-
-    def _search_hybrid_native(
-        self, query: str, query_embedding: List[float], size: int, categories: Optional[List[str]], min_score: float
-    ) -> Dict[str, Any]:
-        """Native OpenSearch hybrid search with RRF pipeline."""
-
-        builder = QueryBuilder(
-            query=query, size=size * 2, from_=0, categories=categories, latest_papers=False, search_chunks=True
-        )
-
-        bm25_search_body = builder.build()
-
-        bm25_query = bm25_search_body["query"]
-
-        hybrid_query = {"hybrid": {"queries": [bm25_query, {"knn": {"embedding": {"vector": query_embedding, "k": size * 2}}}]}}
-
-
-        search_body = {
+        # Each search contributes this many results to the merge. Kept the same for the first pages,
+        # because a different number can change the order and repeat results between pages.
+        candidates = max(HYBRID_CANDIDATES, from_ + size)
+        hybrid_body = {
             "size": size,
-            "query": hybrid_query,
-            "_source": bm25_search_body["_source"],
-            "highlight": bm25_search_body["highlight"],
+            "from": from_,
+            "query": {
+                "hybrid": {
+                    "pagination_depth": candidates,
+                    "queries": [bm25_body["query"], self._vector_query(query_embedding, candidates, categories)],
+                }
+            },
+            "_source": bm25_body["_source"],
+            "highlight": bm25_body["highlight"],
         }
-
-
-         # Execute search with RRF pipeline
-        response = self.client.search(
-            index=self.index_name, body=search_body, params={"search_pipeline": HYBRID_RRF_PIPELINE["id"]}
-        )
-
-        results = {"total": response["hits"]["total"]["value"], "hits": []}
-
-
-        for hit in response["hits"]["hits"]:
-            if hit["_score"] < min_score:
-                continue
-
-            chunk = hit["_source"]
-            chunk["score"] = hit["_score"]
-            chunk["chunk_id"] = hit["_id"]
-
-            if "highlight" in hit:
-                chunk["highlights"] = hit["highlight"]
-
-            results["hits"].append(chunk)
-
-        results["total"] = len(results["hits"])
-        logger.info(f"Native hybrid search for '{query[:50]}...' returned {results['total']} results")
+        results = self._search_chunks(hybrid_body, search_pipeline=HYBRID_RRF_PIPELINE["id"])
+        results["hits"] = [hit for hit in results["hits"] if hit["score"] >= min_score]
         return results
 
-
-    def search_chunks_hybrid(
-        self,
-        query: str,
-        query_embedding: List[float],
-        size: int = 10,
-        categories: Optional[List[str]] = None,
-        min_score: float = 0.0,
+    def search_chunks_vector(
+        self, query_embedding: List[float], size: int = 10, categories: Optional[List[str]] = None
     ) -> Dict[str, Any]:
-        """Hybrid search combining BM25 and vector similarity using native RRF."""
-
-        return self._search_hybrid_native(
-            query=query, query_embedding=query_embedding, size=size, categories=categories, min_score=min_score
-        )
-
-    def index_chunk(self, chunk_data: Dict[str, Any], embedding: List[float]) -> bool:
-        """Index a single chunk with its embedding.
-
-        :param chunk_data: Chunk data dictionary
-        :param embedding: Embedding vector
-        :returns: True if successful
-        """
-
-        try:
-            chunk_data["embedding"] = embedding
-
-            response = self.client.index(index=self.index_name, body=chunk_data, refresh=True)
-
-            return response["result"] in ["created", "updated"]
-
-        except Exception as e:
-            logger.error(f"Error indexing chunk: {e}")
-            return False
-
-
-
-    def bulk_index_chunks(self,chunks: List[Dict[str, Any]]) -> Dict[str, int]:
-        """Bulk index multiple chunks with embeddings.
-
-        :param chunks: List of dicts with 'chunk_data' and 'embedding'
-        :returns: Statistics
-        """
-
-        try:
-            actions = []
-            for chunk in chunks:
-                chunk_data = chunk["chunk_data"].copy()
-                chunk_data["embedding"] = chunk["embedding"]
-
-                action = {"_index": self.index_name, "_source": chunk_data}
-                actions.append(action)
-
-            success, failed = helpers.bulk(self.client, actions, refresh=True)
-
-            logger.info(f"Bulk indexed {success} chunks, {len(failed)} failed")
-            return {"success": success, "failed": len(failed)}
-
-        except Exception as e:
-            logger.error(f"Bulk chunk indexing error: {e}")
-            raise
-
-
-    def delete_paper_chunks(self, arxiv_id: str) -> bool:
-        """Delete all chunks for a specific paper.
-
-        :param arxiv_id: ArXiv ID of the paper
-        :returns: True if deletion was successful
-        """
-
-        try:
-            response = self.client.delete_by_query(
-                index=self.index_name, body={"query": {"term": {"arxiv_id": arxiv_id}}}, refresh=True
-            )
-
-            deleted = response.get("deleted", 0)
-            logger.info(f"Deleted {deleted} chunks for paper {arxiv_id}")
-            return deleted > 0
-
-        except Exception as e:
-            logger.error(f"Error deleting chunks: {e}")
-            return False
-
-
-    def get_chunks_by_paper(self, arxiv_id: str) -> List[Dict[str, Any]]:
-        """Get all chunks for a specific paper.
-
-        :param arxiv_id: ArXiv ID of the paper
-        :returns: List of chunks sorted by chunk_index
-        """
-        try:
-            search_body = {
-                "query": {"term": {"arxiv_id": arxiv_id}},
-                "size": 1000,
-                "sort": [{"chunk_index": "asc"}],
+        """Search chunks by meaning only."""
+        return self._search_chunks(
+            {
+                "size": size,
+                "query": self._vector_query(query_embedding, size, categories),
                 "_source": {"excludes": ["embedding"]},
             }
+        )
 
-            response = self.client.search(index=self.index_name, body=search_body)
+    @staticmethod
+    def _vector_query(embedding: List[float], k: int, categories: Optional[List[str]]) -> Dict[str, Any]:
+        """Find the k chunks whose embeddings are closest to the given one."""
+        knn: Dict[str, Any] = {"vector": embedding, "k": k}
+        if categories:
+            # Inside "knn", so that the k nearest are chosen among matching chunks only
+            knn["filter"] = {"terms": {"categories": categories}}
+        return {"knn": {"embedding": knn}}
 
-            chunks = []
-            for hit in response["hits"]["hits"]:
-                chunk = hit["_source"]
-                chunk["chunk_id"] = hit["_id"]
-                chunks.append(chunk)
+    def _search_chunks(self, body: Dict[str, Any], **params: Any) -> Dict[str, Any]:
+        response = self.client.search(index=self.index_name, body=body, params=params)
 
-            return chunks
+        hits = []
+        for hit in response["hits"]["hits"]:
+            hits.append(
+                {**hit["_source"], "chunk_id": hit["_id"], "score": hit["_score"], "highlights": hit.get("highlight")}
+            )
+        return {"total": response["hits"]["total"]["value"], "hits": hits}
 
-        except Exception as e:
-            logger.error(f"Error getting chunks: {e}")
-            return []
+    def replace_paper_chunks(self, arxiv_id: str, documents: List[Dict[str, Any]]) -> None:
+        """Delete a paper's old chunks and store the new ones.
+
+        :param arxiv_id: Paper the chunks belong to
+        :param documents: Chunks with the fields listed in ARXIV_PAPERS_CHUNKS_MAPPING
+        :raises opensearchpy.OpenSearchException: If any chunk could not be stored
+        """
+        self.delete_paper_chunks(arxiv_id)
+        actions = [{"_index": self.index_name, "_id": doc["chunk_id"], "_source": doc} for doc in documents]
+        try:
+            helpers.bulk(self.client, actions, refresh=True, request_timeout=60)
+        except OpenSearchException:
+            # A half-stored paper would look finished, and the next run would skip it
+            self.delete_paper_chunks(arxiv_id)
+            raise
+
+    def delete_paper_chunks(self, arxiv_id: str) -> int:
+        """Delete all chunks of a paper.
+
+        :returns: Number of chunks deleted
+        """
+        response = self.client.delete_by_query(
+            index=self.index_name, body={"query": {"term": {"arxiv_id": arxiv_id}}}, refresh=True
+        )
+        return response["deleted"]
+
+    def get_chunks_version(self, arxiv_id: str) -> Optional[str]:
+        """Get the updated_at of the paper when its chunks were stored, or None if it has no chunks."""
+        body = {"size": 1, "query": {"term": {"arxiv_id": arxiv_id}}, "_source": ["updated_at"]}
+        hits = self.client.search(index=self.index_name, body=body)["hits"]["hits"]
+        return hits[0]["_source"]["updated_at"] if hits else None
+
+    def get_chunks_by_paper(self, arxiv_id: str) -> List[Dict[str, Any]]:
+        """Get all chunks of a paper in reading order, without their embeddings."""
+        body = {
+            "size": 1000,
+            "query": {"term": {"arxiv_id": arxiv_id}},
+            "sort": [{"chunk_index": "asc"}],
+            "_source": {"excludes": ["embedding"]},
+        }
+        return [hit["_source"] for hit in self.client.search(index=self.index_name, body=body)["hits"]["hits"]]
