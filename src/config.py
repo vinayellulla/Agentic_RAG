@@ -28,6 +28,15 @@ class OpenSearchSettings(BaseConfigSettings):
 
 
 
+class ChunkingSettings(BaseConfigSettings):
+    model_config = SettingsConfigDict(env_prefix="CHUNKING__")
+
+    chunk_size: int = 600  # words per chunk
+    overlap_size: int = 100  # words shared by two neighbouring chunks of a long section
+    min_chunk_size: int = 100  # shorter sections are joined with the next one
+    section_based: bool = True  # False: ignore sections and split the full text
+
+
 class PDFParserSettings(BaseConfigSettings):
     model_config = SettingsConfigDict(
         env_file=[".env", str(ENV_FILE_PATH)],
@@ -114,6 +123,9 @@ class Settings(BaseConfigSettings):
     postgres_max_overflow: int = 0
     
 
+    jina_api_key: SecretStr = SecretStr("")  # without a key, search works with keywords only
+
+    chunking: ChunkingSettings = Field(default_factory=ChunkingSettings)
     opensearch: OpenSearchSettings = Field(default_factory=OpenSearchSettings)
     langsmith: LangSmithSettings = Field(default_factory=LangSmithSettings)
     arxiv: ArxivSettings = Field(default_factory=ArxivSettings)
