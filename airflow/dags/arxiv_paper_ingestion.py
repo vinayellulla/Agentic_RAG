@@ -8,6 +8,7 @@ from airflow.operators.python import PythonOperator
 from arxiv_ingestion.tasks import (
     fetch_daily_papers,
     generate_daily_report,
+    index_chunks_to_opensearch,
     index_papers_to_opensearch,
     setup_environment,
 )
@@ -37,6 +38,8 @@ with DAG(
 
     index = PythonOperator(task_id="index_papers_to_opensearch", python_callable=index_papers_to_opensearch)
 
+    index_chunks = PythonOperator(task_id="index_chunks_to_opensearch", python_callable=index_chunks_to_opensearch)
+
     report = PythonOperator(task_id="generate_daily_report", python_callable=generate_daily_report)
 
     cleanup = BashOperator(
@@ -44,4 +47,4 @@ with DAG(
         bash_command='find "$ARXIV__PDF_CACHE_DIR" -name "*.pdf" -type f -mtime +30 -print -delete',
     )
 
-    setup >> fetch >> index >> report >> cleanup
+    setup >> fetch >> index >> index_chunks >> report >> cleanup
