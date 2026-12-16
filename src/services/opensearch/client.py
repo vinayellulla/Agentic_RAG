@@ -247,7 +247,16 @@ class OpenSearchClient:
             "_source": bm25_body["_source"],
             "highlight": bm25_body["highlight"],
         }
-        results = self._search_chunks(hybrid_body, search_pipeline=HYBRID_RRF_PIPELINE["id"])
+        pipeline = HYBRID_RRF_PIPELINE["id"]
+        try:
+            results = self._search_chunks(hybrid_body, search_pipeline=pipeline)
+        except RequestError as e:
+            # Unlike a normal search, a hybrid search fails when "from" is past the last result
+            if "Reached end of search result" not in str(e.info):
+                raise
+            first_page = self._search_chunks({**hybrid_body, "from": 0}, search_pipeline=pipeline)
+            return {"total": first_page["total"], "hits": []}
+
         results["hits"] = [hit for hit in results["hits"] if hit["score"] >= min_score]
         return results
 
