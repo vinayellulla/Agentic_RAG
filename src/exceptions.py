@@ -70,16 +70,20 @@ class LLMException(Exception):
     """Base exception for LLM-related errors."""
 
 
-class OllamaException(LLMException):
-    """Exception raised for Ollama service errors."""
+class GroqException(LLMException):
+    """Base exception for Groq API errors."""
 
 
-class OllamaConnectionError(OllamaException):
-    """Exception raised when cannot connect to Ollama service."""
+class GroqConnectionError(GroqException):
+    """Exception raised when the Groq API cannot be reached."""
 
 
-class OllamaTimeoutError(OllamaException):
-    """Exception raised when Ollama service times out."""
+class GroqTimeoutError(GroqException):
+    """Exception raised when the Groq API takes too long to answer."""
+
+
+class GroqRateLimitError(GroqException):
+    """Exception raised when the Groq request or token limit is reached."""
 
 
 # General application exceptions

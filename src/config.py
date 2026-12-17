@@ -82,6 +82,17 @@ class LangSmithSettings(BaseConfigSettings):
     endpoint: str = "https://api.smith.langchain.com"
 
 
+class GroqSettings(BaseConfigSettings):
+    # Single underscore on purpose: GROQ_API_KEY is the name the Groq SDK uses.
+    model_config = SettingsConfigDict(env_prefix="GROQ_")
+
+    api_key: SecretStr = SecretStr("")  # without a key, /ask and /stream are unavailable
+    default_model: str = "openai/gpt-oss-120b"
+    temperature: float = 0.2  # low: stay close to the retrieved chunks
+    max_tokens: int = 2048  # limit for one answer, including the model's reasoning tokens
+    timeout_seconds: float = 30.0
+
+
 class ArxivSettings(BaseConfigSettings):
     model_config = SettingsConfigDict(env_prefix="ARXIV__")
 
@@ -128,6 +139,7 @@ class Settings(BaseConfigSettings):
     chunking: ChunkingSettings = Field(default_factory=ChunkingSettings)
     opensearch: OpenSearchSettings = Field(default_factory=OpenSearchSettings)
     langsmith: LangSmithSettings = Field(default_factory=LangSmithSettings)
+    groq: GroqSettings = Field(default_factory=GroqSettings)
     arxiv: ArxivSettings = Field(default_factory=ArxivSettings)
     pdf_parser: PDFParserSettings = Field(default_factory=PDFParserSettings)
 

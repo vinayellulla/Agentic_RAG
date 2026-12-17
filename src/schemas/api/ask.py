@@ -7,9 +7,9 @@ class AskRequest(BaseModel):
     """Request model for RAG question answering."""
 
     query: str = Field(..., description="User's question", min_length=1, max_length=1000)
-    top_k: int = Field(3, description="Number of top chunks to retrieve", ge=1, le=10)
+    top_k: int = Field(3, description="Number of top chunks to retrieve", ge=1, le=5)
     use_hybrid: bool = Field(True, description="Use hybrid search (BM25 + vector)")
-    model: str = Field("llama3.2:1b", description="Ollama model to use for generation")
+    model: str = Field("openai/gpt-oss-120b", description="Groq model to use for generation")
     categories: Optional[List[str]] = Field(None, description="Filter by arXiv categories")
 
     class Config:
@@ -18,7 +18,7 @@ class AskRequest(BaseModel):
                 "query": "What are transformers in machine learning?",
                 "top_k": 3,
                 "use_hybrid": True,
-                "model": "llama3.2:1b",
+                "model": "openai/gpt-oss-120b",
                 "categories": ["cs.AI", "cs.LG"],
             }
         }
