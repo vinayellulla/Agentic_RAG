@@ -7,6 +7,7 @@ from src.config import Settings
 from src.db.interfaces.base import BaseDatabase
 from src.services.arxiv.client import ArxivClient
 from src.services.embeddings.jina_client import JinaEmbeddingsClient
+from src.services.groq.client import GroqClient
 from src.services.opensearch.client import OpenSearchClient
 from src.services.pdf_parser.parser import PDFParserService
 
@@ -37,6 +38,11 @@ def get_embeddings_service(request: Request) -> Optional[JinaEmbeddingsClient]:
     return request.app.state.embeddings_service
 
 
+def get_groq_client(request: Request) -> Optional[GroqClient]:
+    """Get Groq client from the request state. None when GROQ_API_KEY is not set."""
+    return request.app.state.groq_client
+
+
 def get_arxiv_client(request: Request) -> ArxivClient:
     """Get arXiv client from the request state."""
     return request.app.state.arxiv_client
@@ -53,5 +59,6 @@ DatabaseDep = Annotated[BaseDatabase, Depends(get_database)]
 SessionDep = Annotated[Session, Depends(get_db_session)]
 OpenSearchDep = Annotated[OpenSearchClient, Depends(get_opensearch_client)]
 EmbeddingsDep = Annotated[Optional[JinaEmbeddingsClient], Depends(get_embeddings_service)]
+GroqDep = Annotated[Optional[GroqClient], Depends(get_groq_client)]
 ArxivDep = Annotated[ArxivClient, Depends(get_arxiv_client)]
 PDFParserDep = Annotated[PDFParserService, Depends(get_pdf_parser)]
