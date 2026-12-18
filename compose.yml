@@ -11,7 +11,13 @@ services:
       # Inside Docker, other services are reached by name instead of "localhost"
       POSTGRES_DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       OPENSEARCH__HOST: http://opensearch:9200
+      # .env is not copied into the image, so every key the API needs is passed in here
       JINA_API_KEY: ${JINA_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_DEFAULT_MODEL: ${GROQ_DEFAULT_MODEL:-openai/gpt-oss-120b}
+      LANGSMITH_TRACING: ${LANGSMITH_TRACING:-false}
+      LANGSMITH_API_KEY: ${LANGSMITH_API_KEY:-}
+      LANGSMITH_PROJECT: ${LANGSMITH_PROJECT:-arxiv-paper-curator}
     ports:
       - "127.0.0.1:8000:8000"
     healthcheck:
