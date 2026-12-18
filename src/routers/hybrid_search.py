@@ -1,14 +1,12 @@
 import logging
-from typing import List, Optional
 
-import httpx
 from fastapi import APIRouter, HTTPException
 from fastapi.concurrency import run_in_threadpool
 from opensearchpy.exceptions import OpenSearchException
 
 from src.dependencies import EmbeddingsDep, OpenSearchDep
 from src.schemas.api.search import HybridSearchRequest, SearchHit, SearchResponse
-from src.services.embeddings.jina_client import EmbeddingsError
+from src.services.embeddings.jina_client import embed_query_or_none
 
 logger = logging.getLogger(__name__)
 
@@ -24,7 +22,7 @@ async def hybrid_search(request: HybridSearchRequest, opensearch: OpenSearchDep,
     """
     query_embedding = None
     if request.use_hybrid and not request.latest_papers:
-        query_embedding = await _embed_query(request.query, embeddings)
+        query_embedding = await embed_query_or_none(embeddings, request.query)
 
     try:
         # The OpenSearch client is blocking, so keep it off the event loop
@@ -50,14 +48,3 @@ async def hybrid_search(request: HybridSearchRequest, opensearch: OpenSearchDep,
         from_=request.from_,
         search_mode="hybrid" if query_embedding else "bm25",
     )
-
-
-async def _embed_query(query: str, embeddings: EmbeddingsDep) -> Optional[List[float]]:
-    if embeddings is None:
-        logger.warning("JINA_API_KEY is not set, using keyword search only")
-        return None
-    try:
-        return await embeddings.embed_query(query)
-    except (httpx.HTTPError, EmbeddingsError) as e:
-        logger.warning(f"Could not embed the query, using keyword search only: {e!r}")
-        return None

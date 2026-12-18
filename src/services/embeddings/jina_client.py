@@ -5,7 +5,7 @@ An embedding is a list of numbers describing what a text means. Texts with simil
 
 import asyncio
 import logging
-from typing import List
+from typing import List, Optional
 
 import httpx
 
@@ -86,3 +86,15 @@ class JinaEmbeddingsClient:
 
     async def close(self) -> None:
         await self.client.aclose()
+
+
+async def embed_query_or_none(client: Optional[JinaEmbeddingsClient], query: str) -> Optional[List[float]]:
+    """Embed a search query, or return None when that is not possible (search then uses keywords only)."""
+    if client is None:
+        logger.warning("JINA_API_KEY is not set, using keyword search only")
+        return None
+    try:
+        return await client.embed_query(query)
+    except (httpx.HTTPError, EmbeddingsError) as e:
+        logger.warning(f"Could not embed the query, using keyword search only: {e!r}")
+        return None

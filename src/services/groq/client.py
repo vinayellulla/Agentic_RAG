@@ -123,7 +123,8 @@ class GroqClient:
         :param model: Groq model, the default one from the settings when left out
         :param use_structured_output: Let the LLM also return its confidence and the papers it used.
             Needs a model that supports JSON schemas, such as gpt-oss
-        :returns: "answer", "sources" (PDF links), "confidence" and "citations" (arXiv IDs)
+        :returns: "answer", "sources" (PDF links), "confidence", "citations" (arXiv IDs)
+            and "usage_metadata"
         """
         kwargs: Dict[str, Any] = {}
         if use_structured_output:
@@ -137,19 +138,20 @@ class GroqClient:
         if not text:
             raise GroqException("Groq returned an empty answer")
 
-        sources = _build_sources(chunks)
+        sources = build_sources(chunks)
         if use_structured_output:
             try:
                 parsed = RAGResponse.model_validate_json(text)
             except ValidationError as e:
                 raise GroqException("Groq returned an answer in the wrong format") from e
-            return {**parsed.model_dump(), "sources": sources}
+            return {**parsed.model_dump(), "sources": sources, "usage_metadata": result["usage_metadata"]}
 
         return {
             "answer": text,
             "sources": sources,
             "confidence": "medium",
             "citations": list(dict.fromkeys(chunk["arxiv_id"] for chunk in chunks)),
+            "usage_metadata": result["usage_metadata"],
         }
 
     async def generate_rag_answer_stream(
@@ -198,7 +200,7 @@ def _usage_metadata(usage: Any, start: float) -> Dict[str, Any]:
     return metadata
 
 
-def _build_sources(chunks: List[Dict[str, Any]]) -> List[str]:
+def build_sources(chunks: List[Dict[str, Any]]) -> List[str]:
     """PDF links of the papers the chunks come from, without duplicates or version numbers."""
     ids = [re.sub(r"v\d+$", "", chunk["arxiv_id"]) for chunk in chunks]
     return [f"https://arxiv.org/pdf/{arxiv_id}.pdf" for arxiv_id in dict.fromkeys(ids)]
