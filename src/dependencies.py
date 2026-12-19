@@ -6,10 +6,13 @@ from sqlalchemy.orm import Session
 from src.config import Settings
 from src.db.interfaces.base import BaseDatabase
 from src.services.arxiv.client import ArxivClient
+from src.services.cache.client import CacheClient
 from src.services.embeddings.jina_client import JinaEmbeddingsClient
 from src.services.groq.client import GroqClient
 from src.services.opensearch.client import OpenSearchClient
 from src.services.pdf_parser.parser import PDFParserService
+from src.services.tracing.client import TracingClient
+from src.services.tracing.tracer import RAGTracer
 
 
 def get_request_settings(request: Request) -> Settings:
@@ -43,6 +46,22 @@ def get_groq_client(request: Request) -> Optional[GroqClient]:
     return request.app.state.groq_client
 
 
+def get_tracing_client(request: Request) -> TracingClient:
+    """Get the tracing client from the request state. It does nothing when LangSmith tracing is off."""
+    return request.app.state.tracing_client
+
+
+def get_rag_tracer(tracing_client: Annotated[TracingClient, Depends(get_tracing_client)]) -> RAGTracer:
+    """Get the tracer with one LangSmith step per part of the RAG pipeline."""
+    return RAGTracer(tracing_client)
+
+
+def get_cache_client(request: Request) -> Optional[CacheClient]:
+    """Get the answer cache from the request state. None when Redis is unavailable."""
+    # getattr: also None when the app was started without creating a cache at all
+    return getattr(request.app.state, "cache_client", None)
+
+
 def get_arxiv_client(request: Request) -> ArxivClient:
     """Get arXiv client from the request state."""
     return request.app.state.arxiv_client
@@ -60,5 +79,8 @@ SessionDep = Annotated[Session, Depends(get_db_session)]
 OpenSearchDep = Annotated[OpenSearchClient, Depends(get_opensearch_client)]
 EmbeddingsDep = Annotated[Optional[JinaEmbeddingsClient], Depends(get_embeddings_service)]
 GroqDep = Annotated[Optional[GroqClient], Depends(get_groq_client)]
+TracingDep = Annotated[TracingClient, Depends(get_tracing_client)]
+TracerDep = Annotated[RAGTracer, Depends(get_rag_tracer)]
+CacheDep = Annotated[Optional[CacheClient], Depends(get_cache_client)]
 ArxivDep = Annotated[ArxivClient, Depends(get_arxiv_client)]
 PDFParserDep = Annotated[PDFParserService, Depends(get_pdf_parser)]

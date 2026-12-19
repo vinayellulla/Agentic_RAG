@@ -9,6 +9,7 @@ from src.config import get_settings
 from src.db.factory import make_database
 from src.routers import ask, hybrid_search, papers, ping, search
 from src.services.arxiv.factory import make_arxiv_client
+from src.services.cache.factory import make_cache_client
 from src.services.embeddings.factory import make_embeddings_service
 from src.services.groq.factory import make_groq_client
 from src.services.opensearch.factory import make_opensearch_client
@@ -32,7 +33,8 @@ async def lifespan(app: FastAPI):
     app.state.opensearch_client = make_opensearch_client()
     app.state.embeddings_service = make_embeddings_service(settings)
     app.state.groq_client = make_groq_client(settings)
-    tracing_client = make_tracing_client(settings)
+    app.state.tracing_client = make_tracing_client(settings)
+    app.state.cache_client = await make_cache_client(settings)  # None when Redis is unavailable
     app.state.arxiv_client = make_arxiv_client()
     app.state.pdf_parser = make_pdf_parser_service()
 
@@ -50,8 +52,9 @@ async def lifespan(app: FastAPI):
         await app.state.embeddings_service.close()
     if app.state.groq_client:
         await app.state.groq_client.close()
-    if tracing_client:
-        tracing_client.flush(timeout=5)  # send the last traces, but never block the shutdown
+    if app.state.cache_client:
+        await app.state.cache_client.close()
+    app.state.tracing_client.shutdown(timeout=5)  # send the last traces, but never block the shutdown
     app.state.opensearch_client.client.close()
     app.state.database.teardown()
     logger.info("API shutdown complete")

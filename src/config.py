@@ -65,10 +65,11 @@ class RedisSettings(BaseConfigSettings):
     password: str = ""
     db: int = 0
     decode_responses: bool = True
-    socket_timeout: int = 30
-    socket_connect_timeout: int = 30
+    # Short: a cache that does not answer quickly is skipped, so a slow Redis cannot make questions slow
+    socket_timeout: float = 2.0
+    socket_connect_timeout: float = 2.0
 
-    ttl_hours: int = 6 
+    ttl_hours: int = 6  # saved answers expire, so newly indexed papers are used eventually
 
 
 
@@ -138,6 +139,7 @@ class Settings(BaseConfigSettings):
 
     chunking: ChunkingSettings = Field(default_factory=ChunkingSettings)
     opensearch: OpenSearchSettings = Field(default_factory=OpenSearchSettings)
+    redis: RedisSettings = Field(default_factory=RedisSettings)
     langsmith: LangSmithSettings = Field(default_factory=LangSmithSettings)
     groq: GroqSettings = Field(default_factory=GroqSettings)
     arxiv: ArxivSettings = Field(default_factory=ArxivSettings)

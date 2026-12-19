@@ -7,10 +7,14 @@ services:
         condition: service_healthy
       opensearch:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     environment:
       # Inside Docker, other services are reached by name instead of "localhost"
       POSTGRES_DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       OPENSEARCH__HOST: http://opensearch:9200
+      REDIS__HOST: redis
+      REDIS__TTL_HOURS: ${REDIS__TTL_HOURS:-6}
       # .env is not copied into the image, so every key the API needs is passed in here
       JINA_API_KEY: ${JINA_API_KEY:-}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
@@ -71,6 +75,24 @@ services:
       start_period: 60s
     restart: unless-stopped
 
+  redis:
+    image: redis:7-alpine
+    container_name: rag-redis
+    # appendonly: keep the cache on disk, so it survives a restart
+    # maxmemory + allkeys-lru: when 256 MB is full, drop the answers used longest ago
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    ports:
+      - "127.0.0.1:6379:6379" # this computer only: Redis has no password here
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
   airflow:
     build: ./airflow
     container_name: rag-airflow
@@ -116,6 +138,7 @@ services:
 volumes:
   postgres_data:
   opensearch_data:
+  redis_data:
   airflow_logs:
   airflow_data:
   airflow_models:
