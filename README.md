@@ -155,6 +155,31 @@ A response from `/ask-agentic`, shortened:
 }
 ```
 
+## Evaluation
+
+The `evals/` folder measures search and the agent's decisions with questions whose correct result is known.
+
+**Search**: 30 questions about the indexed papers. Half use the paper's own terms ("exact") and half say it in other words ("reworded"). The score is how often the passage with the answer is in the top 3 results, the number used by default for an answer.
+
+| Questions | Keyword (BM25) | Vector | Hybrid |
+|---|---|---|---|
+| Exact | 13/15 (87%) | 12/15 (80%) | 13/15 (87%) |
+| Reworded | 5/15 (33%) | 14/15 (93%) | 10/15 (67%) |
+| **All** | 18/30 (60%) | 26/30 (87%) | 23/30 (77%) |
+
+Hybrid search finds more than keyword search alone, mainly on reworded questions. On this set, vector search alone found the passage more often than hybrid. Counting only the right paper in the top 3, keyword search scores 23/30 (77%), vector 28/30 (93%) and hybrid 28/30 (93%).
+
+**Agent decisions** (`openai/gpt-oss-20b`): all 40 were correct. The guardrail accepted 10 of 10 questions on topic and refused 10 of 10 off topic. Grading accepted 10 of 10 results that contain the answer and rejected 10 of 10 that do not.
+
+These are small sets, so the scores show a direction and are not precise. The evals do not score the text of the final answers.
+
+```bash
+uv run python -m evals.run search      # needs Jina, does not use Groq
+uv run python -m evals.run decisions   # 40 Groq requests
+```
+
+Both need OpenSearch running, with the papers named in `evals/questions.json` indexed. The results for every question are saved in `evals/results/`.
+
 ## Design decisions
 
 - **LangSmith instead of Langfuse.** Hosted tracing removes six self-hosted services (Langfuse web and worker, ClickHouse, MinIO, and an extra Postgres and Redis), and LangGraph is traced with no extra code.
@@ -207,6 +232,7 @@ The model for the answer is chosen in each request with `model`.
 │       ├── agents/           LangGraph agent: state, context, nodes, graph
 │       ├── cache/            Redis answer cache
 │       └── tracing/          LangSmith tracing
+├── evals/                    Questions with known results, scoring and saved results
 ├── tests/                    pytest suite
 ├── compose.yml
 └── Dockerfile
