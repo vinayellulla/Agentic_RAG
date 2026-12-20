@@ -212,13 +212,7 @@ The model for the answer is chosen in each request with `model`.
 └── Dockerfile
 ```
 
-## Roadmap
-
-- [ ] Evaluation set with measured retrieval hit rate (BM25 vs hybrid), grader accuracy and latency
-- [ ] GitHub Actions workflow to run the tests on every push
-- [ ] Database migrations with Alembic
-- [ ] Deployment to Kubernetes with Terraform
 
 ## Credits
 
-Based on the [Production Agentic RAG Course](https://github.com/jamwithai/production-agentic-rag-course) by Jam With AI, with Groq, LangSmith and my own agent design.
+I built this while following the [Production Agentic RAG Course](https://github.com/jamwithai/production-agentic-rag-course) by Jam With AI. I replaced Ollama with Groq and Langfuse with LangSmith, and designed my own version of the agent, which returns real sources and keeps working when a decision step fails.
