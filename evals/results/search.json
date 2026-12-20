@@ -1,0 +1,591 @@
+{
+  "summary": {
+    "all, bm25": {
+      "right paper first": "21/30 (70%)",
+      "right paper in top 3": "23/30 (77%)",
+      "right passage in top 3": "18/30 (60%)"
+    },
+    "all, vector": {
+      "right paper first": "27/30 (90%)",
+      "right paper in top 3": "28/30 (93%)",
+      "right passage in top 3": "26/30 (87%)"
+    },
+    "all, hybrid": {
+      "right paper first": "27/30 (90%)",
+      "right paper in top 3": "28/30 (93%)",
+      "right passage in top 3": "23/30 (77%)"
+    },
+    "exact, bm25": {
+      "right paper first": "15/15 (100%)",
+      "right paper in top 3": "15/15 (100%)",
+      "right passage in top 3": "13/15 (87%)"
+    },
+    "exact, vector": {
+      "right paper first": "14/15 (93%)",
+      "right paper in top 3": "14/15 (93%)",
+      "right passage in top 3": "12/15 (80%)"
+    },
+    "exact, hybrid": {
+      "right paper first": "15/15 (100%)",
+      "right paper in top 3": "15/15 (100%)",
+      "right passage in top 3": "13/15 (87%)"
+    },
+    "reworded, bm25": {
+      "right paper first": "6/15 (40%)",
+      "right paper in top 3": "8/15 (53%)",
+      "right passage in top 3": "5/15 (33%)"
+    },
+    "reworded, vector": {
+      "right paper first": "13/15 (87%)",
+      "right paper in top 3": "14/15 (93%)",
+      "right passage in top 3": "14/15 (93%)"
+    },
+    "reworded, hybrid": {
+      "right paper first": "12/15 (80%)",
+      "right paper in top 3": "13/15 (87%)",
+      "right passage in top 3": "10/15 (67%)"
+    }
+  },
+  "details": [
+    {
+      "question": "How does the two-color radix tree in PORTAL handle visibility-controlled requests?",
+      "style": "exact",
+      "ranks": {
+        "bm25": {
+          "paper": 1,
+          "passage": 1
+        },
+        "vector": {
+          "paper": 1,
+          "passage": 1
+        },
+        "hybrid": {
+          "paper": 1,
+          "passage": 1
+        }
+      }
+    },
+    {
+      "question": "Which SQL commands does Ishara block with its AST checks?",
+      "style": "exact",
+      "ranks": {
+        "bm25": {
+          "paper": 1,
+          "passage": 1
+        },
+        "vector": {
+          "paper": 1,
+          "passage": 1
+        },
+        "hybrid": {
+          "paper": 1,
+          "passage": 1
+        }
+      }
+    },
+    {
+      "question": "What does ADWIN monitor in the edge digital twin?",
+      "style": "exact",
+      "ranks": {
+        "bm25": {
+          "paper": 1,
+          "passage": null
+        },
+        "vector": {
+          "paper": 1,
+          "passage": 1
+        },
+        "hybrid": {
+          "paper": 1,
+          "passage": null
+        }
+      }
+    },
+    {
+      "question": "What does DisagreeFiLMGate3D do with encoder and decoder features?",
+      "style": "exact",
+      "ranks": {
+        "bm25": {
+          "paper": 1,
+          "passage": 1
+        },
+        "vector": {
+          "paper": 1,
+          "passage": 1
+        },
+        "hybrid": {
+          "paper": 1,
+          "passage": 1
+        }
+      }
+    },
+    {
+      "question": "What decision threshold was used for the scratch ResNet-18 mammography classifier?",
+      "style": "exact",
+      "ranks": {
+        "bm25": {
+          "paper": 1,
+          "passage": 4
+        },
+        "vector": {
+          "paper": 1,
+          "passage": 1
+        },
+        "hybrid": {
+          "paper": 1,
+          "passage": 1
+        }
+      }
+    },
+    {
+      "question": "Why does VP-PINNs use NNLS instead of clipping negative coefficients?",
+      "style": "exact",
+      "ranks": {
+        "bm25": {
+          "paper": 1,
+          "passage": 1
+        },
+        "vector": {
+          "paper": 1,
+          "passage": 2
+        },
+        "hybrid": {
+          "paper": 1,
+          "passage": 1
+        }
+      }
+    },
+    {
+      "question": "How does GARCH-t compare with the diffusion models in GenMarketBench?",
+      "style": "exact",
+      "ranks": {
+        "bm25": {
+          "paper": 1,
+          "passage": 1
+        },
+        "vector": {
+          "paper": 1,
+          "passage": 1
+        },
+        "hybrid": {
+          "paper": 1,
+          "passage": 1
+        }
+      }
+    },
+    {
+      "question": "What accuracy did the GRPO model with a length penalty on correct answers reach on GSM8K?",
+      "style": "exact",
+      "ranks": {
+        "bm25": {
+          "paper": 1,
+          "passage": 1
+        },
+        "vector": {
+          "paper": 1,
+          "passage": 4
+        },
+        "hybrid": {
+          "paper": 1,
+          "passage": 2
+        }
+      }
+    },
+    {
+      "question": "How many reference problems are in the FalseLead benchmark?",
+      "style": "exact",
+      "ranks": {
+        "bm25": {
+          "paper": 1,
+          "passage": 2
+        },
+        "vector": {
+          "paper": 1,
+          "passage": null
+        },
+        "hybrid": {
+          "paper": 1,
+          "passage": null
+        }
+      }
+    },
+    {
+      "question": "Which proof system does OPAL use to hide the watermark detector?",
+      "style": "exact",
+      "ranks": {
+        "bm25": {
+          "paper": 1,
+          "passage": 1
+        },
+        "vector": {
+          "paper": 1,
+          "passage": 1
+        },
+        "hybrid": {
+          "paper": 1,
+          "passage": 1
+        }
+      }
+    },
+    {
+      "question": "What is library credit in RuleForge?",
+      "style": "exact",
+      "ranks": {
+        "bm25": {
+          "paper": 1,
+          "passage": 1
+        },
+        "vector": {
+          "paper": 1,
+          "passage": 1
+        },
+        "hybrid": {
+          "paper": 1,
+          "passage": 1
+        }
+      }
+    },
+    {
+      "question": "How does the recovery head of NBA generate escape commands?",
+      "style": "exact",
+      "ranks": {
+        "bm25": {
+          "paper": 1,
+          "passage": 1
+        },
+        "vector": {
+          "paper": null,
+          "passage": null
+        },
+        "hybrid": {
+          "paper": 1,
+          "passage": 1
+        }
+      }
+    },
+    {
+      "question": "How well calibrated is MANTA-27B?",
+      "style": "exact",
+      "ranks": {
+        "bm25": {
+          "paper": 1,
+          "passage": 1
+        },
+        "vector": {
+          "paper": 1,
+          "passage": 1
+        },
+        "hybrid": {
+          "paper": 1,
+          "passage": 1
+        }
+      }
+    },
+    {
+      "question": "How can entropic potential be used as an intrinsic reward?",
+      "style": "exact",
+      "ranks": {
+        "bm25": {
+          "paper": 1,
+          "passage": 3
+        },
+        "vector": {
+          "paper": 1,
+          "passage": 1
+        },
+        "hybrid": {
+          "paper": 1,
+          "passage": 1
+        }
+      }
+    },
+    {
+      "question": "Which GTVH Knowledge Resources were used to rate joke variants?",
+      "style": "exact",
+      "ranks": {
+        "bm25": {
+          "paper": 1,
+          "passage": 2
+        },
+        "vector": {
+          "paper": 1,
+          "passage": 1
+        },
+        "hybrid": {
+          "paper": 1,
+          "passage": 2
+        }
+      }
+    },
+    {
+      "question": "Can an AI assistant drop old messages from its conversation without making the server redo all the work?",
+      "style": "reworded",
+      "ranks": {
+        "bm25": {
+          "paper": null,
+          "passage": null
+        },
+        "vector": {
+          "paper": 1,
+          "passage": 1
+        },
+        "hybrid": {
+          "paper": 1,
+          "passage": 1
+        }
+      }
+    },
+    {
+      "question": "Is there a chatbot that can tell companies which skills employers are looking for?",
+      "style": "reworded",
+      "ranks": {
+        "bm25": {
+          "paper": 1,
+          "passage": 2
+        },
+        "vector": {
+          "paper": 1,
+          "passage": 1
+        },
+        "hybrid": {
+          "paper": 1,
+          "passage": 1
+        }
+      }
+    },
+    {
+      "question": "If a roadside computer suddenly becomes slower, should questions it is already answering be moved to a data centre?",
+      "style": "reworded",
+      "ranks": {
+        "bm25": {
+          "paper": 1,
+          "passage": 1
+        },
+        "vector": {
+          "paper": 1,
+          "passage": 1
+        },
+        "hybrid": {
+          "paper": 1,
+          "passage": 1
+        }
+      }
+    },
+    {
+      "question": "How can a four-legged robot walk through narrow, bumpy places without bumping into things?",
+      "style": "reworded",
+      "ranks": {
+        "bm25": {
+          "paper": null,
+          "passage": null
+        },
+        "vector": {
+          "paper": 1,
+          "passage": 1
+        },
+        "hybrid": {
+          "paper": 1,
+          "passage": 1
+        }
+      }
+    },
+    {
+      "question": "Do newer chatbots get jokes the way stand-up performers do?",
+      "style": "reworded",
+      "ranks": {
+        "bm25": {
+          "paper": 1,
+          "passage": 4
+        },
+        "vector": {
+          "paper": 1,
+          "passage": 1
+        },
+        "hybrid": {
+          "paper": 1,
+          "passage": 4
+        }
+      }
+    },
+    {
+      "question": "Why do some models notice that a question is missing information but answer it anyway?",
+      "style": "reworded",
+      "ranks": {
+        "bm25": {
+          "paper": null,
+          "passage": null
+        },
+        "vector": {
+          "paper": null,
+          "passage": null
+        },
+        "hybrid": {
+          "paper": null,
+          "passage": null
+        }
+      }
+    },
+    {
+      "question": "Is it worth asking AI models from two different companies to find mistakes in a medical exam's answer key?",
+      "style": "reworded",
+      "ranks": {
+        "bm25": {
+          "paper": 1,
+          "passage": 1
+        },
+        "vector": {
+          "paper": 1,
+          "passage": 1
+        },
+        "hybrid": {
+          "paper": 1,
+          "passage": 1
+        }
+      }
+    },
+    {
+      "question": "Do chatbots quietly tone down rude behaviour when told to be mean?",
+      "style": "reworded",
+      "ranks": {
+        "bm25": {
+          "paper": null,
+          "passage": null
+        },
+        "vector": {
+          "paper": 1,
+          "passage": 1
+        },
+        "hybrid": {
+          "paper": 1,
+          "passage": 1
+        }
+      }
+    },
+    {
+      "question": "Can an AI tell in advance whether a code edit will make a program faster?",
+      "style": "reworded",
+      "ranks": {
+        "bm25": {
+          "paper": null,
+          "passage": null
+        },
+        "vector": {
+          "paper": 1,
+          "passage": 1
+        },
+        "hybrid": {
+          "paper": 2,
+          "passage": 2
+        }
+      }
+    },
+    {
+      "question": "Should I let the model think longer or raise its randomness when it writes checks for my code?",
+      "style": "reworded",
+      "ranks": {
+        "bm25": {
+          "paper": null,
+          "passage": null
+        },
+        "vector": {
+          "paper": 3,
+          "passage": 3
+        },
+        "hybrid": {
+          "paper": 5,
+          "passage": 5
+        }
+      }
+    },
+    {
+      "question": "How can a group of drones keep working together when they lose contact with each other?",
+      "style": "reworded",
+      "ranks": {
+        "bm25": {
+          "paper": 1,
+          "passage": 1
+        },
+        "vector": {
+          "paper": 1,
+          "passage": 1
+        },
+        "hybrid": {
+          "paper": 1,
+          "passage": 1
+        }
+      }
+    },
+    {
+      "question": "What goes wrong when you punish a model for giving long answers?",
+      "style": "reworded",
+      "ranks": {
+        "bm25": {
+          "paper": 3,
+          "passage": 3
+        },
+        "vector": {
+          "paper": 1,
+          "passage": 1
+        },
+        "hybrid": {
+          "paper": 1,
+          "passage": 1
+        }
+      }
+    },
+    {
+      "question": "Does tilting a breast X-ray change what the AI predicts?",
+      "style": "reworded",
+      "ranks": {
+        "bm25": {
+          "paper": null,
+          "passage": null
+        },
+        "vector": {
+          "paper": 1,
+          "passage": 1
+        },
+        "hybrid": {
+          "paper": 1,
+          "passage": 1
+        }
+      }
+    },
+    {
+      "question": "Can a model that simulates share prices be trusted during a crash it has never seen?",
+      "style": "reworded",
+      "ranks": {
+        "bm25": {
+          "paper": 1,
+          "passage": null
+        },
+        "vector": {
+          "paper": 1,
+          "passage": 2
+        },
+        "hybrid": {
+          "paper": 1,
+          "passage": 4
+        }
+      }
+    },
+    {
+      "question": "How can organs be outlined in body scans without needing a huge graphics card?",
+      "style": "reworded",
+      "ranks": {
+        "bm25": {
+          "paper": 3,
+          "passage": null
+        },
+        "vector": {
+          "paper": 1,
+          "passage": 2
+        },
+        "hybrid": {
+          "paper": 1,
+          "passage": null
+        }
+      }
+    }
+  ]
+}
