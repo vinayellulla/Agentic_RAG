@@ -7,7 +7,8 @@ from opensearchpy.exceptions import OpenSearchException
 import src.models  # noqa: F401  registers Paper on Base so make_database() creates its table
 from src.config import get_settings
 from src.db.factory import make_database
-from src.routers import ask, hybrid_search, papers, ping, search
+from src.routers import agentic_ask, ask, hybrid_search, papers, ping, search
+from src.services.agents.factory import make_agentic_rag_service
 from src.services.arxiv.factory import make_arxiv_client
 from src.services.cache.factory import make_cache_client
 from src.services.embeddings.factory import make_embeddings_service
@@ -35,6 +36,13 @@ async def lifespan(app: FastAPI):
     app.state.groq_client = make_groq_client(settings)
     app.state.tracing_client = make_tracing_client(settings)
     app.state.cache_client = await make_cache_client(settings)  # None when Redis is unavailable
+    app.state.agentic_rag_service = make_agentic_rag_service(  # None when GROQ_API_KEY is not set
+        opensearch=app.state.opensearch_client,
+        embeddings=app.state.embeddings_service,
+        groq=app.state.groq_client,
+        tracing_client=app.state.tracing_client,
+        settings=settings,
+    )
     app.state.arxiv_client = make_arxiv_client()
     app.state.pdf_parser = make_pdf_parser_service()
 
@@ -66,3 +74,4 @@ app.include_router(papers.router, prefix="/api/v1")
 app.include_router(search.router, prefix="/api/v1")
 app.include_router(hybrid_search.router, prefix="/api/v1")
 app.include_router(ask.router, prefix="/api/v1")
+app.include_router(agentic_ask.router, prefix="/api/v1")

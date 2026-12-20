@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from src.config import Settings
 from src.db.interfaces.base import BaseDatabase
+from src.services.agents.agentic_rag import AgenticRAGService
 from src.services.arxiv.client import ArxivClient
 from src.services.cache.client import CacheClient
 from src.services.embeddings.jina_client import JinaEmbeddingsClient
@@ -62,6 +63,11 @@ def get_cache_client(request: Request) -> Optional[CacheClient]:
     return getattr(request.app.state, "cache_client", None)
 
 
+def get_agentic_rag_service(request: Request) -> Optional[AgenticRAGService]:
+    """Get the agent from the request state. None when GROQ_API_KEY is not set."""
+    return request.app.state.agentic_rag_service
+
+
 def get_arxiv_client(request: Request) -> ArxivClient:
     """Get arXiv client from the request state."""
     return request.app.state.arxiv_client
@@ -82,5 +88,6 @@ GroqDep = Annotated[Optional[GroqClient], Depends(get_groq_client)]
 TracingDep = Annotated[TracingClient, Depends(get_tracing_client)]
 TracerDep = Annotated[RAGTracer, Depends(get_rag_tracer)]
 CacheDep = Annotated[Optional[CacheClient], Depends(get_cache_client)]
+AgenticRAGDep = Annotated[Optional[AgenticRAGService], Depends(get_agentic_rag_service)]
 ArxivDep = Annotated[ArxivClient, Depends(get_arxiv_client)]
 PDFParserDep = Annotated[PDFParserService, Depends(get_pdf_parser)]

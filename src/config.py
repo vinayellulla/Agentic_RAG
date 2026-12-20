@@ -94,6 +94,15 @@ class GroqSettings(BaseConfigSettings):
     timeout_seconds: float = 30.0
 
 
+class AgentSettings(BaseConfigSettings):
+    model_config = SettingsConfigDict(env_prefix="AGENT__")
+
+    # Searches per question, including the first. Without a limit, rewriting and searching again could go on forever
+    max_retrieval_attempts: int = Field(2, ge=1)
+    # For the small steps (grade the chunks, rewrite the question). The answer uses the model from the request
+    fast_model: str = "openai/gpt-oss-20b"
+
+
 class ArxivSettings(BaseConfigSettings):
     model_config = SettingsConfigDict(env_prefix="ARXIV__")
 
@@ -142,6 +151,7 @@ class Settings(BaseConfigSettings):
     redis: RedisSettings = Field(default_factory=RedisSettings)
     langsmith: LangSmithSettings = Field(default_factory=LangSmithSettings)
     groq: GroqSettings = Field(default_factory=GroqSettings)
+    agent: AgentSettings = Field(default_factory=AgentSettings)
     arxiv: ArxivSettings = Field(default_factory=ArxivSettings)
     pdf_parser: PDFParserSettings = Field(default_factory=PDFParserSettings)
 

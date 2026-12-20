@@ -1,24 +1,21 @@
 import json
 import logging
-from typing import Any, AsyncIterator, Dict, List, Optional, Tuple
+from typing import Any, AsyncIterator, Dict, Optional, Tuple
 
 from fastapi import APIRouter, HTTPException
-from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 from opensearchpy.exceptions import OpenSearchException
 
 from src.dependencies import CacheDep, EmbeddingsDep, GroqDep, OpenSearchDep, TracerDep
 from src.exceptions import GroqException, GroqRateLimitError, GroqTimeoutError
 from src.schemas.api.ask import AskRequest, AskResponse
-from src.services.embeddings.jina_client import embed_query_or_none
 from src.services.groq.client import build_sources
+from src.services.retrieval import NO_RESULTS_ANSWER, find_chunks
 from src.services.tracing.tracer import RAGTracer
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["ask"])
-
-NO_RESULTS_ANSWER = "I couldn't find any relevant information in the papers to answer your question."
 
 
 @router.post("/ask")
@@ -39,7 +36,7 @@ async def ask(
                 tracer.end_request(run, cached.answer, _metadata(cached), cache_hit=True)
                 return cached
 
-            chunks, search_mode = await _find_chunks(request, opensearch, embeddings, tracer)
+            chunks, search_mode = await find_chunks(request, opensearch, embeddings, tracer)
 
             answer = NO_RESULTS_ANSWER
             if chunks:
@@ -60,7 +57,7 @@ async def ask(
             return response
     except (GroqException, OpenSearchException) as e:
         logger.exception("Could not answer the question")
-        status_code, message = _describe_error(e)
+        status_code, message = describe_error(e)
         raise HTTPException(status_code=status_code, detail=message) from e
 
 
@@ -107,7 +104,7 @@ async def _stream_events(
                 yield _event({"answer": cached.answer, "done": True})
                 return
 
-            chunks, search_mode = await _find_chunks(request, opensearch, embeddings, tracer)
+            chunks, search_mode = await find_chunks(request, opensearch, embeddings, tracer)
             metadata = {"sources": build_sources(chunks), "chunks_used": len(chunks), "search_mode": search_mode}
             yield _event(metadata)
 
@@ -133,7 +130,7 @@ async def _stream_events(
     except (GroqException, OpenSearchException) as e:
         # The response has already started, so it is too late for an error status code
         logger.exception("Could not answer the question")
-        yield _event({"error": _describe_error(e)[1]})
+        yield _event({"error": describe_error(e)[1]})
 
 
 async def _find_cached(request: AskRequest, cache: CacheDep, tracer: RAGTracer) -> Optional[AskResponse]:
@@ -155,34 +152,6 @@ async def _save_in_cache(request: AskRequest, response: AskResponse, cache: Cach
         await cache.store_response(request, response)
 
 
-async def _find_chunks(
-    request: AskRequest, opensearch: OpenSearchDep, embeddings: EmbeddingsDep, tracer: RAGTracer
-) -> Tuple[List[Dict[str, Any]], str]:
-    """Find the chunks that match the question best.
-
-    :returns: The chunks, and the search mode that was really used: "hybrid" or "bm25"
-    """
-    query_embedding = None
-    if request.use_hybrid:
-        async with tracer.trace_embedding(request.query) as run:
-            query_embedding = await embed_query_or_none(embeddings, request.query)
-            tracer.end_embedding(run, query_embedding)
-    search_mode = "hybrid" if query_embedding else "bm25"
-
-    async with tracer.trace_search(request, search_mode) as run:
-        # The OpenSearch client is blocking, so keep it off the event loop
-        results = await run_in_threadpool(
-            opensearch.search_unified,
-            query=request.query,
-            query_embedding=query_embedding,
-            size=request.top_k,
-            categories=request.categories,
-        )
-        tracer.end_search(run, results["hits"])
-
-    return results["hits"], search_mode
-
-
 def _metadata(response: AskResponse) -> Dict[str, Any]:
     """How the answer was found, as sent in the first /stream event and recorded in the trace."""
     return {"sources": response.sources, "chunks_used": response.chunks_used, "search_mode": response.search_mode}
@@ -193,7 +162,7 @@ def _require_groq(groq: GroqDep) -> None:
         raise HTTPException(status_code=503, detail="Answers are unavailable: GROQ_API_KEY is not set")
 
 
-def _describe_error(error: Exception) -> Tuple[int, str]:
+def describe_error(error: Exception) -> Tuple[int, str]:
     """Status code and message for the user. Details stay in the log."""
     if isinstance(error, GroqRateLimitError):
         return 429, "Rate limit of the language model reached, try again in a minute"

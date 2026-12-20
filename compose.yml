@@ -15,6 +15,8 @@ services:
       OPENSEARCH__HOST: http://opensearch:9200
       REDIS__HOST: redis
       REDIS__TTL_HOURS: ${REDIS__TTL_HOURS:-6}
+      AGENT__MAX_RETRIEVAL_ATTEMPTS: ${AGENT__MAX_RETRIEVAL_ATTEMPTS:-2}
+      AGENT__FAST_MODEL: ${AGENT__FAST_MODEL:-openai/gpt-oss-20b}
       # .env is not copied into the image, so every key the API needs is passed in here
       JINA_API_KEY: ${JINA_API_KEY:-}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
