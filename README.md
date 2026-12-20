@@ -241,4 +241,4 @@ The model for the answer is chosen in each request with `model`.
 
 ## Credits
 
-I built this while following the [Production Agentic RAG Course](https://github.com/jamwithai/production-agentic-rag-course) by Jam With AI. I replaced Ollama with Groq and Langfuse with LangSmith, and designed my own version of the agent, which returns real sources and keeps working when a decision step fails.
+I built this while following the [Production Agentic RAG Course](https://github.com/jamwithai/production-agentic-rag-course) by Jam With AI. I replaced Ollama with Groq and Langfuse with LangSmith, and designed my own version of the agent, which returns real sources and keeps working when a decision step fails. I also added the evals, the question set, the scoring, and the measurements of search and the agent's decisions.
