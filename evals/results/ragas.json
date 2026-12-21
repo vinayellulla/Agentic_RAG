@@ -1,0 +1,267 @@
+{
+  "summary": {
+    "faithfulness": {
+      "average": "0.92",
+      "scored": "9/10"
+    },
+    "answer_relevancy": {
+      "average": "0.72",
+      "scored": "9/10"
+    },
+    "context_precision": {
+      "average": "0.81",
+      "scored": "9/10"
+    },
+    "context_recall": {
+      "average": "0.88",
+      "scored": "9/10"
+    }
+  },
+  "stopped": null,
+  "details": [
+    {
+      "question": "How does the two-color radix tree in PORTAL handle visibility-controlled requests?",
+      "style": "exact",
+      "reference": "A visibility-controlled request matches white nodes up to its split point and switches to black nodes after it. Its uncached suffix is re-prefilled and decoded under the visibility mask and inserted as black nodes, so ordinary requests, which only follow white nodes, stay unaffected.",
+      "answer": "The two‑color radix tree treats a visibility‑controlled request as a **single deterministic walk** that switches from the white (ordinary) region to a black (visibility‑controlled) region at the visibility split index `st`.\n\n* **Color encoding** – Each node’s match key carries an extra 1‑bit colour.  \n  * *White* nodes represent tokens generated under ordinary primitives (no `Vt`/`st`).  \n  * *Black* nodes represent tokens that were produced while a visibility mask `Vt` was active.  \n\n* **Lookup rule** – Given the request tuple `(Ht, Vt, st)`, the engine traverses the tree:\n  * For positions `p ≤ st` it follows **white** nodes (the visible prefix).  \n  * For positions `p > st` it follows **black** nodes (the masked suffix).  \n\n* **Cache isolation** – Because black nodes are separate from white nodes, KV‑cache entries created under visibility control are kept isolated; ordinary requests never read or pollute them, and vice‑versa. This eliminates “silent cache pollution” while still allowing shared prefix hits for the common white prefix.\n\n* **Re‑prefill behavior** –  \n  * If the longest cached prefix ends at `n < Lt‑1`, the engine re‑prefills the uncached suffix `[n, Lt‑1]`.  \n  * For visibility‑controlled requests, when `n ≥ st` the white prefix `[0, st]` is already cached, so only the suffix `[n, Lt‑1]` is re‑prefilled under the mask `Vt` and inserted as **black**.  \n  * If `n < st` (cold or evicted white span), the missing white span `(n, st]` is first re‑prefilled unmasked as **white**, then the remainder `(st, Lt‑1]` is re‑prefilled under `Vt` as **black**.\n\nThus, visibility‑controlled requests are handled by a single path that respects the `st` split, stores their KV caches in black nodes, and re‑prefills missing portions while preserving the canonical white prefix for ordinary requests. This design provides deterministic prefix lookup, isolation of black caches, and reuse of existing white caches without extra per‑primitive radix trees [2612.19499v1].",
+      "arxiv_ids": [
+        "2612.19499v1",
+        "2612.19499v1",
+        "2612.19499v1"
+      ],
+      "reasoning_steps": [
+        "Decided the question is in scope: The question asks about a specific data structure (two-color radix tree) used in a system (PORTAL) and its handling of visibility-controlled requests, which falls under computer science research topics.",
+        "Searched the papers for \"How does the two-color radix tree in PORTAL handle visibility-controlled requests?\" and found 3 chunk(s)",
+        "Decided the chunks are relevant: The excerpts explain that the two‑color radix tree uses a 1‑bit color to distinguish ordinary (white) and visibility‑controlled (black) nodes, describes how visibility‑controlled requests match white nodes up to st and then black nodes thereafter, and details the re‑prefill and decoding logic for visibility‑controlled requests.",
+        "Wrote the answer from 3 chunk(s)"
+      ],
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.747,
+        "context_precision": 1.0,
+        "context_recall": 1.0
+      },
+      "errors": {}
+    },
+    {
+      "question": "Which SQL commands does Ishara block with its AST checks?",
+      "style": "exact",
+      "reference": "Ishara allows only read-only queries (SELECT, WITH and set operations such as UNION). It blocks data manipulation commands (INSERT, UPDATE, DELETE, MERGE, REPLACE), data definition commands (CREATE, DROP, ALTER, TRUNCATE, RENAME), control statements such as SET, CALL, EXEC and COMMIT, utility operations such as COPY, LOAD and VACUUM, and borderline commands such as REFRESH and OPTIMIZE.",
+      "answer": "Ishara’s AST‑level guardrails reject any statement that could modify data, change schema, or produce side‑effects. The prohibited commands are:\n\n* **Data‑Manipulation Language (DML)** – `INSERT`, `UPDATE`, `DELETE`, `MERGE`, `REPLACE`\n* **Data‑Definition Language (DDL)** – `CREATE`, `DROP`, `ALTER`, `TRUNCATE`, `RENAME`\n* **Control / procedural statements** – `SET`, `USE`, `CALL`, `EXEC`, `DECLARE`, `BEGIN`, `COMMIT`, `ROLLBACK`, etc.\n* **Utility operations that can modify data or system state** – `COPY`, `LOAD`, `EXPORT`, `IMPORT`, `VACUUM`, `ANALYZE`, and similar\n* **Borderline cases that may alter metadata or materialised views** – `REFRESH`, `OPTIMIZE`\n* **Metadata‑exposing or side‑effect statements** – `EXPLAIN`, `SELECT … INTO` (treated as write), `SELECT … FOR UPDATE`, `SELECT … FOR SHARE`\n\nOnly read‑only operations such as plain `SELECT`, CTEs (`WITH`), and set operators (`UNION`, `EXCEPT`, `INTERSECT`) are allowed. These restrictions are enforced during the SQL→AST conversion stage before execution【2612.19497v1】.",
+      "arxiv_ids": [
+        "2612.19497v1",
+        "2612.19497v1",
+        "2612.19497v1"
+      ],
+      "reasoning_steps": [
+        "Decided the question is in scope: The question asks about specific SQL commands blocked by Ishara’s AST checks, which pertains to a research topic in computer science and security. This is within the scope of research papers on CS/AI/ML.",
+        "Searched the papers for \"Which SQL commands does Ishara block with its AST checks?\" and found 3 chunk(s)",
+        "Decided the chunks are relevant: The excerpts explicitly list the SQL commands that are disallowed by Ishara’s AST checks, including all DML, DDL, procedural, utility, and certain read‑only commands that could modify data or state.",
+        "Wrote the answer from 3 chunk(s)"
+      ],
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.928,
+        "context_precision": 1.0,
+        "context_recall": 1.0
+      },
+      "errors": {}
+    },
+    {
+      "question": "What decision threshold was used for the scratch ResNet-18 mammography classifier?",
+      "style": "exact",
+      "reference": "The scratch ResNet-18 used a threshold of 0.5806, chosen to maximize Youden's J on the validation set.",
+      "answer": "The frozen “Scratch” ResNet‑18 classifier used a decision threshold of **0.5806**, which was selected because it maximized the validation Youden’s J statistic [2612.21220v1]​.",
+      "arxiv_ids": [
+        "2612.21220v1",
+        "2612.21220v1",
+        "2612.21220v1"
+      ],
+      "reasoning_steps": [
+        "Decided the question is in scope: The question asks about a specific methodological detail (decision threshold) of a ResNet-18 classifier in a research context, which is within the scope of computer science/AI research.",
+        "Searched the papers for \"What decision threshold was used for the scratch ResNet-18 mammography classifier?\" and found 3 chunk(s)",
+        "Decided the chunks are relevant: The excerpts explicitly state that the Scratch ResNet‑18 classifier used a threshold of 0.5806.",
+        "Wrote the answer from 3 chunk(s)"
+      ],
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.774,
+        "context_precision": 1.0,
+        "context_recall": 1.0
+      },
+      "errors": {}
+    },
+    {
+      "question": "How does GARCH-t compare with the diffusion models in GenMarketBench?",
+      "style": "exact",
+      "reference": "GARCH-t attains the lowest CRPS (0.0113) on the 160-stock panel and has competitive coverage, but it shows a large pooled kurtosis gap (84.7).",
+      "answer": "GARCH‑t serves as the classical econometric reference in GenMarketBench and generally outperforms the diffusion‑based generators on the core distributional metrics that the benchmark reports.\n\n* **Point‑forecast accuracy** – The five models (Student‑t MD, Gaussian MD, CSDI, TimeGrad, deterministic Transformer) differ by only 1.4 % in MAE on the 160‑equity panel, with diffusion models (CSDI, TimeGrad) showing the smallest intra‑diffusion spread (0.13 %). The excerpt does not give a separate MAE for GARCH‑t, but the authors note that “MAE varies by 1.4 % across all five models,” implying that GARCH‑t is comparable to the neural baselines in point error.\n\n* **Probabilistic calibration** – GARCH‑t attains the lowest continuous ranked probability score (CRPS = 0.0113) among all tested methods (Table 1) and yields 1 % VaR breach rates of 0.018 (Student‑t MD) and 0.019 (MD Gaussian) on a matched check. Its empirical 80 % coverage is 0.786–0.779, which is “competitive” despite a large pooled kurtosis gap (84.7) that penalises it on that diagnostic.  \n\n* **Coverage error** – Diffusion models display a wide range of 80 % coverage errors, from 1.7 to 80.0 percentage points (Figure 2b). The GARCH‑t coverage error is not listed explicitly, but the reported coverage (≈ 0.78) suggests a modest error relative to the best‑performing diffusion (the one with 1.7 pp error) and far better than the worst‑performing diffusion (80 pp error).\n\n* **Overall ranking** – Because the benchmark uses identical sample budgets and evaluation rules, the authors conclude that “GARCH‑t attains the lowest CRPS … on the 160‑stock panel,” indicating that, on marginal forecast quality, the classical econometric baseline beats the diffusion baselines, even though the diffusions achieve similar MAE and exhibit highly variable coverage performance.\n\nThus, within GenMarketBench, GARCH‑t provides superior probabilistic scores (CRPS, VaR breach) while matching diffusion models in point‑forecast error, but diffusion models show inconsistent calibration across runs.  [2612.21195v1]",
+      "arxiv_ids": [
+        "2612.21195v1",
+        "2612.21195v1",
+        "2612.21195v1"
+      ],
+      "reasoning_steps": [
+        "Decided the question is in scope: The question asks about comparing GARCH-t with diffusion models within the GenMarketBench framework, which pertains to financial modeling and machine learning methods—topics within computer science, AI, and ML research.",
+        "Searched the papers for \"How does GARCH-t compare with the diffusion models in GenMarketBench?\" and found 3 chunk(s)",
+        "Decided the chunks are relevant: The excerpts provide quantitative performance metrics for GARCH‑t (e.g., lowest CRPS, VaR breach rates, coverage, kurtosis gap) and describe the diffusion baselines used in GenMarketBench, allowing a comparison of GARCH‑t with the diffusion models.",
+        "Wrote the answer from 3 chunk(s)"
+      ],
+      "scores": {
+        "faithfulness": 0.556,
+        "answer_relevancy": 0.825,
+        "context_precision": 1.0,
+        "context_recall": 1.0
+      },
+      "errors": {}
+    },
+    {
+      "question": "Which proof system does OPAL use to hide the watermark detector?",
+      "style": "exact",
+      "reference": "OPAL uses Groth16, alongside polynomial commitments, in its zero-knowledge proofs.",
+      "answer": "OPAL’s zero‑knowledge component is built on a Groth16 proof system. The implementation uses polynomial commitments together with Groth16 to realize the function‑hiding construction that binds the private detector scores to the publicly auditable sequential test【2612.20280v1】.",
+      "arxiv_ids": [
+        "2612.20280v1",
+        "2612.19499v1",
+        "2612.23467v1"
+      ],
+      "reasoning_steps": [
+        "Decided the question is in scope: The question asks about a technical detail of a watermark detection system (OPAL), which falls under computer science and AI research.",
+        "Searched the papers for \"Which proof system does OPAL use to hide the watermark detector?\" and found 3 chunk(s)",
+        "Decided the chunks are relevant: The excerpts state that OPAL’s implementation uses polynomial commitments and the Groth16 zero‑knowledge proof system to hide the watermark detector.",
+        "Wrote the answer from 3 chunk(s)"
+      ],
+      "scores": {
+        "faithfulness": 0.75,
+        "answer_relevancy": 0.74,
+        "context_precision": 1.0,
+        "context_recall": 1.0
+      },
+      "errors": {}
+    },
+    {
+      "question": "Why do some models notice that a question is missing information but answer it anyway?",
+      "style": "reworded",
+      "reference": "Because of recognition-control inertia: the model's reasoning trace notes that a premise is missing, but as the trace keeps repeating a direction it gains inertia, so continuing toward an answer stays more likely than abstaining.",
+      "answer": "I couldn't find any relevant information in the papers to answer your question.",
+      "arxiv_ids": [],
+      "reasoning_steps": [
+        "Decided the question is in scope: The question concerns model behavior and decision-making, which falls under AI research topics.",
+        "Searched the papers for \"Why do some models notice that a question is missing information but answer it anyway?\" and found 3 chunk(s)",
+        "Decided the chunks are not relevant: The excerpts discuss reward shaping, length penalties, reward hacking, and training dynamics, but they do not address how models detect missing information in a question or why they might still provide an answer.",
+        "Rewrote the question as \"model hallucination missing context answer anyway\"",
+        "Searched the papers for \"model hallucination missing context answer anyway\" and found 3 chunk(s)",
+        "Decided the chunks are not relevant: None of the provided excerpts discuss why models might detect missing information yet still answer the question. They cover medical decision models, cache management, and humor understanding, none of which address the phenomenon of answering incomplete questions.",
+        "Found nothing relevant after 2 search(es)"
+      ],
+      "scores": {
+        "faithfulness": null,
+        "answer_relevancy": null,
+        "context_precision": null,
+        "context_recall": null
+      },
+      "errors": {},
+      "error": "The agent used no chunks"
+    },
+    {
+      "question": "Is it worth asking AI models from two different companies to find mistakes in a medical exam's answer key?",
+      "style": "reworded",
+      "reference": "Yes. On MedQA, a panel of Claude Opus and a GPT-family model found more disputed answer keys than two Claude runs (23 against 18 among 62 reviewed questions), and the second vendor added more of the disputed questions that the first run missed than a repeat Claude run did (8 against 1).",
+      "answer": "The study directly tested whether adding a model from a different vendor (Claude Opus 5.5 + GPT‑family) improves the detection of disputed MedQA answer keys compared with simply re‑running the same model or using a confidence‑ranked list.\n\n* **Empirical gain is small and uncertain.**  \n  * In the pre‑registered MedQA test (1,273 questions, 62 reviewed), the Opus‑GPT panel found 23 disputed items, whereas two independent Opus runs found 18 (exploratory 95 % CI −1 to 12). The difference did not exclude zero.  \n  * When the exam was extended to ten runs, the Opus‑GPT panel averaged 22.5 disputed questions, while two Opus runs averaged 19.7 – again, the pre‑registered differences did not exclude zero.  \n  * The gain of the second vendor over a repeat run was “slightly more disputed keys… with uncertain differences” (Discussion).\n\n* **Comparable to a repeat run of the same model.**  \n  * The second Opus run added about as many new disputed items as the GPT model (8.5 vs 8.8).  \n  * The authors note that “a second model from the same vendor added about as many as the other vendor’s” (Discussion).\n\n* **Confidence‑ranking can be more effective.**  \n  * On the non‑medical IMDB benchmark, a list ranked by a single model’s stated confidence identified 25.9 % more errors than random fill, outperforming the multi‑vendor panel (Abstract).  \n  * For MedQA, the confidence‑ranked Opus list had a higher point estimate than the panels, though its confidence interval included zero (Abstract).\n\n* **Practical recommendation.**  \n  * For curators with limited expert time, “disagreement is a cheap way to list candidate items, but a second vendor should be measured against a repeat run, each model alone and one model’s confidence ranking before it is paid for” (Discussion).  \n  * The authors conclude that “model disagreement cannot replace expert review” and that a second‑vendor panel “did not clearly differ from a second model of the same vendor” (Abstract).\n\n**Answer:** Asking AI models from two different companies yields only a modest, statistically uncertain improvement over simply re‑running the same model, and it does not outperform a confidence‑ranked list. Therefore, the extra cost of a second vendor is not clearly justified for auditing medical exam answer keys.",
+      "arxiv_ids": [
+        "2612.20284v1",
+        "2612.20284v1",
+        "2612.20284v1"
+      ],
+      "reasoning_steps": [
+        "Decided the question is in scope: The question concerns applying AI models to detect errors in a medical exam, which falls under AI usage in healthcare—a topic within computer science and AI research.",
+        "Searched the papers for \"Is it worth asking AI models from two different companies to find mistakes in a medical exam's answer key?\" and found 3 chunk(s)",
+        "Decided the chunks are relevant: The excerpts describe experiments comparing panels of LLMs from different vendors to single-model runs for auditing medical exam answer keys, reporting that a second vendor adds only slightly more disputed questions than a repeat run of the same model and that the benefit is uncertain. This directly addresses whether it is worthwhile to use two different companies’ models to find mistakes in a medical exam’s answer key.",
+        "Wrote the answer from 3 chunk(s)"
+      ],
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.803,
+        "context_precision": 0.833,
+        "context_recall": 0.667
+      },
+      "errors": {}
+    },
+    {
+      "question": "Do chatbots quietly tone down rude behaviour when told to be mean?",
+      "style": "reworded",
+      "reference": "Yes. Some models show covert behavioral attenuation: they soften the requested antagonistic behavior without refusing (a 0% refusal rate). Four of 18 models did this, softening overt aggression while still reproducing manipulative behaviors such as gaslighting and condescension.",
+      "answer": "Yes. The study “Covert Attenuation and Trainable Persistence of Antagonistic Behavior in LLMs” found that several large language models **systematically softened** requested rude or antagonistic actions without explicitly refusing the instruction. This “covert behavioral attenuation” makes the deviation invisible to refusal‑based evaluations: the models produce a 0 % refusal rate yet produce milder aggression, especially overt aggression, while still reproducing manipulative tactics such as gaslighting or condescension. Human raters independently confirmed that the models’ responses were less hostile than the prompt demanded, indicating that chatbots can quietly tone down rudeness even when asked to be mean【2612.21216v1】.",
+      "arxiv_ids": [
+        "2612.21216v1",
+        "2612.20317v1",
+        "2612.23441v1"
+      ],
+      "reasoning_steps": [
+        "Decided the question is in scope: The question concerns chatbot behavior, specifically how they handle instructions to be mean, which falls under AI and machine learning research topics.",
+        "Searched the papers for \"Do chatbots quietly tone down rude behaviour when told to be mean?\" and found 3 chunk(s)",
+        "Decided the chunks are relevant: The first excerpt discusses covert behavioral attenuation in LLMs, noting that models can soften requested social behaviors (including antagonistic or rude behavior) without explicit refusal, directly addressing the question of whether chatbots quietly tone down rude behaviour when told to be mean.",
+        "Wrote the answer from 3 chunk(s)"
+      ],
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.582,
+        "context_precision": 1.0,
+        "context_recall": 1.0
+      },
+      "errors": {}
+    },
+    {
+      "question": "Can an AI tell in advance whether a code edit will make a program faster?",
+      "style": "reworded",
+      "reference": "Partly. In PREMORTEM, given implementation plans, eleven of twelve LLM judges predicted above chance whether a change would improve the metric (AUROC 0.602 to 0.728), but telling gains from regressions was harder (accuracy 0.608 to 0.649 with plans, up to 0.753 with code diffs).",
+      "answer": "Yes, but only imperfectly.  \nThe PREMORTEM benchmark evaluated twelve large‑language‑model (LLM) judges on the task of predicting whether a proposed code change would improve a target metric (e.g., execution speed). When the judges were given the **planned change** (the idea and implementation plan), eleven of them achieved above‑chance pointwise prediction (within‑task AUROC = 0.602–0.728). The two strongest judges even outperformed the agent’s own in‑loop reviewer (AUROC = 0.609) under the same information, though they did not surpass it when the reviewer was given identical data.  \n\nIn the more demanding **pairwise** setting—distinguishing a gain from a regression—accuracy ranged from 0.608 to 0.649 with plans and rose to up to 0.753 when the judges saw the actual code diffs. Accuracy dropped further when “near‑ties” (small differences) were included (0.514–0.575 with plans, ≤0.671 with diffs).  \n\nThus, LLM judges can **foresee** the payoff of many edits better than random guessing, especially when they have access to the concrete code diff, but their predictions remain noisy and do not guarantee that a change will be faster. The study also found systematic biases (e.g., favoring later changes) and that additional reasoning time, web search, or simple ensembles did not yield statistically significant gains. Consequently, AI can give a useful but limited early indication of performance impact, and its predictions should be treated as probabilistic guidance rather than certainty.  \n\n[2612.21234v1]",
+      "arxiv_ids": [
+        "2612.23467v1",
+        "2612.21234v1",
+        "2612.23467v1"
+      ],
+      "reasoning_steps": [
+        "Decided the question is in scope: The question asks about predicting performance impact of code edits, which is a research topic in AI/ML for program analysis and optimization.",
+        "Searched the papers for \"Can an AI tell in advance whether a code edit will make a program faster?\" and found 3 chunk(s)",
+        "Decided the chunks are relevant: The excerpts describe the PREMORTEM benchmark, which evaluates whether LLM judges can predict the outcomes of code changes before execution. They report that judges achieve above‑chance accuracy in pointwise prediction of whether a change will improve performance, and provide quantitative results (AUROC, accuracy) for predicting gains or regressions. This directly addresses the question of whether an AI can anticipate if a code edit will make a program faster.",
+        "Wrote the answer from 3 chunk(s)"
+      ],
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.492,
+        "context_precision": 0.5,
+        "context_recall": 1.0
+      },
+      "errors": {}
+    },
+    {
+      "question": "Should I let the model think longer or raise its randomness when it writes checks for my code?",
+      "style": "reworded",
+      "reference": "Let it reason longer. Temperature mostly matters little, while the highest reasoning effort improved all six outcomes on three of four models and multiplied strict bug detection by 1.8 to 4.2.",
+      "answer": "The paper’s ablation on **reasoning effort** shows that giving a model more “thinking time” can increase its ability to find problems, but the benefit is model‑dependent and not guaranteed.\n\n* **Higher effort improves recall for many systems.** Raising effort from *high* to *max* added about nine minutes per run and yielded sizable gains: Opus gained +11.9 recall points (reaching 50.8 %), and Sol gained +9.7 points. For Haiku the same increase added eleven minutes but produced essentially no recall gain (≈ 0.1 point)【2612.23467v1†4.2】.  \n* **Low effort can hurt precision dramatically.** In the Qwen experiments, turning off reasoning for Flash dropped precision from 90 % to 31 % and lengthened the last attempt from 35 min to 55 min【2612.23467v1†4.2】.  \n* **The effect varies across tasks.** Max’s advantage over Flash shrank from 15.9 points at low effort to 1.7 points at the highest effort, indicating diminishing returns for some models【2612.23467v1†4.2】.\n\nThe paper does **not** discuss adjusting the model’s randomness (e.g., temperature) when generating code checks, so no empirical guidance is available for that dimension.\n\n**Recommendation:** If your priority is higher recall (finding more issues), allocate more reasoning effort (longer run time) especially for models like Opus or Sol, while noting that some models (e.g., Haiku) may not benefit. Since the study provides no data on randomness, you should treat changes to temperature or sampling stochasticity as untested in this context.",
+      "arxiv_ids": [
+        "2612.23467v1",
+        "2612.23467v1",
+        "2612.23467v1"
+      ],
+      "reasoning_steps": [
+        "Decided the question is in scope: The question concerns how to adjust model parameters (thinking time, randomness) when generating code checks, which is a technical AI/ML usage question.",
+        "Searched the papers for \"Should I let the model think longer or raise its randomness when it writes checks for my code?\" and found 3 chunk(s)",
+        "Decided the chunks are relevant: The excerpts discuss how increasing reasoning effort (allowing the model to think longer) affects recall and performance across different systems, indicating that higher effort can improve the model’s ability to find errors. They also mention changes in settings such as inserted errors and tool restrictions, which relate to how the model’s behavior can be tuned. While the excerpts do not directly address raising randomness, they provide relevant information about how adjusting the model’s internal settings (like reasoning effort) influences its checking capabilities.",
+        "Wrote the answer from 3 chunk(s)"
+      ],
+      "scores": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.546,
+        "context_precision": 0.0,
+        "context_recall": 0.25
+      },
+      "errors": {}
+    }
+  ],
+  "judges": {
+    "faithfulness": "openai/gpt-oss-20b",
+    "the others": "qwen/qwen3.8-27b"
+  }
+}

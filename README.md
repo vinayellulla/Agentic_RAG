@@ -108,6 +108,8 @@ uv run python gradio_launcher.py
 uv run pytest -q
 ```
 
+The RAGAS eval's tests are skipped unless its dependency group is installed: `uv run --group evals pytest -q`.
+
 ## API endpoints
 
 All paths start with `/api/v1`.
@@ -171,14 +173,32 @@ Hybrid search finds more than keyword search alone, mainly on reworded questions
 
 **Agent decisions** (`openai/gpt-oss-20b`): all 40 were correct. The guardrail accepted 10 of 10 questions on topic and refused 10 of 10 off topic. Grading accepted 10 of 10 results that contain the answer and rejected 10 of 10 that do not.
 
-These are small sets, so the scores show a direction and are not precise. The evals do not score the text of the final answers.
+**Final answers (RAGAS)**: 10 of the search questions (5 exact, 5 reworded, each about a different paper) have a reference answer written from the paper. The real agent answers each one, and [RAGAS](https://docs.ragas.io) scores the answer with an LLM as the judge, from 0 to 1:
+
+| Metric | What it checks | Average |
+|---|---|---|
+| Faithfulness | Every claim in the answer is backed by the chunks used | 0.92 |
+| Answer relevancy | The answer responds to the question that was asked | 0.72 |
+| Context precision | The chunks that help are ranked above those that do not | 0.81 |
+| Context recall | The chunks hold everything the reference answer says | 0.88 |
+
+9 of 10 questions were scored. For the tenth, both searches missed the paper and the agent said it found nothing, so there was no answer to judge. What the low scores showed:
+
+- **A made-up detail** (faithfulness 0.56): an answer about GARCH-t gave a VaR breach rate to the wrong model and drew conclusions the paper does not state.
+- **The wrong paper** (precision 0, recall 0.25): for a reworded question about reasoning effort in test generation, search found another paper about reasoning effort, grading accepted it, and the agent answered faithfully from it. Faithfulness alone would not catch this.
+- **Lower relevancy on reworded questions** (0.80 exact, 0.61 reworded): casual questions get long technical answers that the judge finds less direct.
+
+The judges run on Groq and are different models from the one that writes the answers (`openai/gpt-oss-120b`), because a model tends to grade its own answers too kindly. `qwen/qwen3.8-27b` judges three metrics. Faithfulness needs long replies, more than Groq's free tier lets Qwen write per minute, so `openai/gpt-oss-20b` judges it. An LLM judge can be wrong, and with 10 questions one answer moves an average by about 0.1.
+
+These are small sets, so the scores show a direction and are not precise.
 
 ```bash
 uv run python -m evals.run search      # needs Jina, does not use Groq
 uv run python -m evals.run decisions   # 40 Groq requests
+uv run --group evals python -m evals.ragas_eval   # about 12 Groq requests per question, ~25 minutes
 ```
 
-Both need OpenSearch running, with the papers named in `evals/questions.json` indexed. The results for every question are saved in `evals/results/`.
+All need OpenSearch running, with the papers named in `evals/questions.json` indexed. The results for every question are saved in `evals/results/`. RAGAS is in a separate dependency group, so the Docker image does not install it. Groq's free tier allows 100 requests a day per model, so add `--limit 2` to try the RAGAS eval cheaply.
 
 ## Design decisions
 
@@ -241,4 +261,4 @@ The model for the answer is chosen in each request with `model`.
 
 ## Credits
 
-I built this while following the [Production Agentic RAG Course](https://github.com/jamwithai/production-agentic-rag-course) by Jam With AI. I replaced Ollama with Groq and Langfuse with LangSmith, and designed my own version of the agent, which returns real sources and keeps working when a decision step fails. I also added the evals, the question set, the scoring, and the measurements of search and the agent's decisions.
+I built this while following the [Production Agentic RAG Course](https://github.com/jamwithai/production-agentic-rag-course) by Jam With AI. I replaced Ollama with Groq and Langfuse with LangSmith, and designed my own version of the agent, which returns real sources and keeps working when a decision step fails. I also added the evals, the question set, the scoring, the measurements of search and the agent's decisions, and a RAGAS evaluation of the final answers.

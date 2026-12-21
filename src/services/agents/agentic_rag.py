@@ -85,6 +85,27 @@ class AgenticRAGService:
         :raises GroqException: When the answer cannot be written
         :raises OpenSearchException: When the search fails
         """
+        async with self.tracer.trace_request("ask-agentic", request) as run:
+            result = await self.run(request)
+            response = AgenticAskResponse(
+                query=request.query,
+                answer=result["answer"],
+                sources=build_sources(result["chunks"]),
+                chunks_used=len(result["chunks"]),
+                search_mode=result["search_mode"],
+                reasoning_steps=result["reasoning_steps"],
+                retrieval_attempts=result["retrieval_attempts"],
+                trace_id=str(run.id) if self.tracer.tracing_client.enabled else None,
+            )
+            run.end(outputs=response.model_dump(exclude={"query", "trace_id"}))
+        return response
+
+    async def run(self, request: AskRequest) -> AgentState:
+        """Run the agent and return its final state. Unlike ask(), this keeps the text of the chunks (the evals need it).
+
+        :raises GroqException: When the answer cannot be written
+        :raises OpenSearchException: When the search fails
+        """
         state: AgentState = {
             "query": request.query,
             "search_query": request.query,
@@ -108,18 +129,4 @@ class AgenticRAGService:
         # LangGraph stops a graph after a fixed number of steps. Every search takes 3 (retrieve, grade, rewrite),
         # so raise the limit along with the attempts. The rest is for the guardrail and the answer, with some to spare
         config = {"recursion_limit": 3 * self.max_retrieval_attempts + 5}
-
-        async with self.tracer.trace_request("ask-agentic", request) as run:
-            result = await self.graph.ainvoke(state, config=config, context=context)
-            response = AgenticAskResponse(
-                query=request.query,
-                answer=result["answer"],
-                sources=build_sources(result["chunks"]),
-                chunks_used=len(result["chunks"]),
-                search_mode=result["search_mode"],
-                reasoning_steps=result["reasoning_steps"],
-                retrieval_attempts=result["retrieval_attempts"],
-                trace_id=str(run.id) if self.tracer.tracing_client.enabled else None,
-            )
-            run.end(outputs=response.model_dump(exclude={"query", "trace_id"}))
-        return response
+        return await self.graph.ainvoke(state, config=config, context=context)

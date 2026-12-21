@@ -26,3 +26,6 @@ dependencies = [
 dev = [
     "pytest>=9.2.0",
 ]
+evals = [
+    "ragas>=0.4.4",
+]

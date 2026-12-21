@@ -6,7 +6,8 @@
       "arxiv_id": "2612.19499v1",
       "evidence": [
         "black nodes"
-      ]
+      ],
+      "reference": "A visibility-controlled request matches white nodes up to its split point and switches to black nodes after it. Its uncached suffix is re-prefilled and decoded under the visibility mask and inserted as black nodes, so ordinary requests, which only follow white nodes, stay unaffected."
     },
     {
       "question": "Which SQL commands does Ishara block with its AST checks?",
@@ -14,7 +15,8 @@
       "arxiv_id": "2612.19497v1",
       "evidence": [
         "Only read-only operations"
-      ]
+      ],
+      "reference": "Ishara allows only read-only queries (SELECT, WITH and set operations such as UNION). It blocks data manipulation commands (INSERT, UPDATE, DELETE, MERGE, REPLACE), data definition commands (CREATE, DROP, ALTER, TRUNCATE, RENAME), control statements such as SET, CALL, EXEC and COMMIT, utility operations such as COPY, LOAD and VACUUM, and borderline commands such as REFRESH and OPTIMIZE."
     },
     {
       "question": "What does ADWIN monitor in the edge digital twin?",
@@ -39,7 +41,8 @@
       "arxiv_id": "2612.21220v1",
       "evidence": [
         "0.5806"
-      ]
+      ],
+      "reference": "The scratch ResNet-18 used a threshold of 0.5806, chosen to maximize Youden's J on the validation set."
     },
     {
       "question": "Why does VP-PINNs use NNLS instead of clipping negative coefficients?",
@@ -55,7 +58,8 @@
       "arxiv_id": "2612.21195v1",
       "evidence": [
         "GARCH-t attains the lowest CRPS"
-      ]
+      ],
+      "reference": "GARCH-t attains the lowest CRPS (0.0113) on the 160-stock panel and has competitive coverage, but it shows a large pooled kurtosis gap (84.7)."
     },
     {
       "question": "What accuracy did the GRPO model with a length penalty on correct answers reach on GSM8K?",
@@ -79,7 +83,8 @@
       "arxiv_id": "2612.20280v1",
       "evidence": [
         "Groth16"
-      ]
+      ],
+      "reference": "OPAL uses Groth16, alongside polynomial commitments, in its zero-knowledge proofs."
     },
     {
       "question": "What is library credit in RuleForge?",
@@ -170,7 +175,8 @@
       "arxiv_id": "2612.20316v1",
       "evidence": [
         "premise is missing"
-      ]
+      ],
+      "reference": "Because of recognition-control inertia: the model's reasoning trace notes that a premise is missing, but as the trace keeps repeating a direction it gains inertia, so continuing toward an answer stays more likely than abstaining."
     },
     {
       "question": "Is it worth asking AI models from two different companies to find mistakes in a medical exam's answer key?",
@@ -178,7 +184,8 @@
       "arxiv_id": "2612.20284v1",
       "evidence": [
         "second vendor"
-      ]
+      ],
+      "reference": "Yes. On MedQA, a panel of Claude Opus and a GPT-family model found more disputed answer keys than two Claude runs (23 against 18 among 62 reviewed questions), and the second vendor added more of the disputed questions that the first run missed than a repeat Claude run did (8 against 1)."
     },
     {
       "question": "Do chatbots quietly tone down rude behaviour when told to be mean?",
@@ -186,7 +193,8 @@
       "arxiv_id": "2612.21216v1",
       "evidence": [
         "covert attenuation"
-      ]
+      ],
+      "reference": "Yes. Some models show covert behavioral attenuation: they soften the requested antagonistic behavior without refusing (a 0% refusal rate). Four of 18 models did this, softening overt aggression while still reproducing manipulative behaviors such as gaslighting and condescension."
     },
     {
       "question": "Can an AI tell in advance whether a code edit will make a program faster?",
@@ -194,7 +202,8 @@
       "arxiv_id": "2612.21234v1",
       "evidence": [
         "before costly execution"
-      ]
+      ],
+      "reference": "Partly. In PREMORTEM, given implementation plans, eleven of twelve LLM judges predicted above chance whether a change would improve the metric (AUROC 0.602 to 0.728), but telling gains from regressions was harder (accuracy 0.608 to 0.649 with plans, up to 0.753 with code diffs)."
     },
     {
       "question": "Should I let the model think longer or raise its randomness when it writes checks for my code?",
@@ -202,7 +211,8 @@
       "arxiv_id": "2612.25263v1",
       "evidence": [
         "Reasoning matters more"
-      ]
+      ],
+      "reference": "Let it reason longer. Temperature mostly matters little, while the highest reasoning effort improved all six outcomes on three of four models and multiplied strict bug detection by 1.8 to 4.2."
     },
     {
       "question": "How can a group of drones keep working together when they lose contact with each other?",
